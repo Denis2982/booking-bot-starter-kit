@@ -9,7 +9,7 @@ export interface IcsEvent {
   location?: string;
 }
 
-function fmt(d: Date): string {
+export function formatUtcDateTime(d: Date): string {
   return d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
 }
 
@@ -47,9 +47,9 @@ export function buildIcs(event: IcsEvent, now: Date, reminderMinutes = 60): stri
     "METHOD:PUBLISH",
     "BEGIN:VEVENT",
     `UID:${event.uid}`,
-    `DTSTAMP:${fmt(now)}`,
-    `DTSTART:${fmt(event.start)}`,
-    `DTEND:${fmt(event.end)}`,
+    `DTSTAMP:${formatUtcDateTime(now)}`,
+    `DTSTART:${formatUtcDateTime(event.start)}`,
+    `DTEND:${formatUtcDateTime(event.end)}`,
     `SUMMARY:${esc(event.summary)}`,
   ];
   if (event.description) lines.push(`DESCRIPTION:${esc(event.description)}`);

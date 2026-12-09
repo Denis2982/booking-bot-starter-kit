@@ -4,9 +4,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "@/lib/api";
 import { errText, fmtDateTime, fmtMoney, pick, useT } from "@/lib/i18n";
-import { confirmDialog, haptic, openExternal } from "@/lib/telegram";
+import { confirmDialog, haptic } from "@/lib/telegram";
 import type { BookingDto, Catalog } from "@/lib/types";
 import { Button, Card, ErrorBox, Modal, Spinner, StatusChip, useToast } from "../ui";
+import { CalendarOptions } from "./CalendarOptions";
 import { DateSlotPicker } from "./DateSlotPicker";
 
 export function MyBookings({ catalog }: { catalog: Catalog }) {
@@ -15,6 +16,7 @@ export function MyBookings({ catalog }: { catalog: Catalog }) {
   const toast = useToast((s) => s.show);
   const { timezone, currency } = catalog.settings;
   const [moving, setMoving] = useState<BookingDto | null>(null);
+  const [calendarBookingId, setCalendarBookingId] = useState<number | null>(null);
   const [pickDate, setPickDate] = useState<string | null>(null);
   const [pickSlot, setPickSlot] = useState<{ start: string; masterIds: number[] } | null>(null);
   const [now] = useState(() => Date.now());
@@ -49,12 +51,6 @@ export function MyBookings({ catalog }: { catalog: Catalog }) {
     },
     onError: fail,
   });
-  const ics = useMutation({
-    mutationFn: (id: number) => api<{ url: string }>(`client/bookings/${id}/ics-link`, { method: "POST" }),
-    onSuccess: (r) => openExternal(r.url),
-    onError: fail,
-  });
-
   if (list.isLoading) return <Spinner />;
   if (list.error) return <ErrorBox message={errText(list.error, t)} onRetry={() => list.refetch()} />;
   const all = list.data ?? [];
@@ -78,7 +74,7 @@ export function MyBookings({ catalog }: { catalog: Catalog }) {
         {active && (
           <>
             <div className="flex flex-wrap gap-2 pt-1">
-              <Button size="sm" variant="secondary" onClick={() => ics.mutate(b.id)}>
+              <Button size="sm" variant="secondary" onClick={() => setCalendarBookingId(b.id)}>
                 📅 {t("my.calendar")}
               </Button>
               <Button size="sm" variant="secondary" disabled={!canChange} onClick={() => setMoving(b)}>
@@ -133,6 +129,7 @@ export function MyBookings({ catalog }: { catalog: Catalog }) {
           </div>
         </Modal>
       )}
+      {calendarBookingId !== null && <CalendarOptions bookingId={calendarBookingId} onClose={() => setCalendarBookingId(null)} />}
     </div>
   );
 }

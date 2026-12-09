@@ -1,14 +1,15 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { api, ApiError } from "@/lib/api";
 import { errText, fmtDateTime, fmtMoney, pick, useT } from "@/lib/i18n";
 import { useBookingStore } from "@/lib/store";
-import { haptic, openExternal } from "@/lib/telegram";
+import { haptic } from "@/lib/telegram";
 import type { Catalog } from "@/lib/types";
 import type { MeData } from "../Providers";
 import { BackButton, Button, Card, cx, ErrorBox, Field, Input, MainButton, Textarea, useToast } from "../ui";
+import { CalendarOptions } from "./CalendarOptions";
 import { DateSlotPicker } from "./DateSlotPicker";
 
 const phoneOk = (v: string) => {
@@ -21,6 +22,7 @@ export function BookingFlow({ catalog, me, onDoneNavigate }: { catalog: Catalog;
   const qc = useQueryClient();
   const toast = useToast((s) => s.show);
   const s = useBookingStore();
+  const [calendarBookingId, setCalendarBookingId] = useState<number | null>(null);
   const { currency, timezone } = catalog.settings;
 
   // prefill contact data once
@@ -61,12 +63,6 @@ export function BookingFlow({ catalog, me, onDoneNavigate }: { catalog: Catalog;
     },
   });
 
-  const calendar = useMutation({
-    mutationFn: () => api<{ url: string }>(`client/bookings/${s.doneId}/ics-link`, { method: "POST" }),
-    onSuccess: (r) => openExternal(r.url),
-    onError: (e) => toast(errText(e, t), "err"),
-  });
-
   const stepTitle = { 1: t("step.services"), 2: t("step.master"), 3: t("step.datetime"), 4: t("step.details"), 5: t("book.doneTitle") }[s.step];
   const nameErr = s.name.trim().length === 0;
   const phoneErr = !phoneOk(s.phone);
@@ -78,9 +74,10 @@ export function BookingFlow({ catalog, me, onDoneNavigate }: { catalog: Catalog;
         <div className="mt-6 text-5xl">{s.doneStatus === "pending" ? "⏳" : "✅"}</div>
         <h2 className="text-xl font-semibold">{t("book.doneTitle")}</h2>
         <p className="text-hint">{s.doneStatus === "pending" ? t("book.donePending") : t("book.doneConfirmed")}</p>
-        <Button variant="secondary" className="w-full" onClick={() => calendar.mutate()} disabled={calendar.isPending}>
+        <Button variant="secondary" className="w-full" onClick={() => s.doneId && setCalendarBookingId(s.doneId)} disabled={!s.doneId}>
           📅 {t("my.calendar")}
         </Button>
+        {calendarBookingId !== null && <CalendarOptions bookingId={calendarBookingId} onClose={() => setCalendarBookingId(null)} />}
         <Button variant="ghost" className="w-full" onClick={onDoneNavigate}>
           {t("tabs.my")}
         </Button>

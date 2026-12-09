@@ -64,6 +64,30 @@ describe("authentication", () => {
 });
 
 describe("booking via API", () => {
+  it("returns calendar links only to the booking owner", async () => {
+    const owner = `tma ${init(590)}`;
+    const start = DateTime.fromISO(slotStart()).plus({ hours: 4 }).toISO()!;
+    const booking = await call(client, "POST", "bookings", owner, {
+      serviceIds: [fx.services[0].id],
+      masterId: fx.masters[0].id,
+      startAt: start,
+      name: "Calendar test",
+      phone: "+79991112233",
+    });
+    expect(booking.status).toBe(200);
+
+    const links = await call(client, "GET", `bookings/${booking.json.data.id}/calendar-links`, owner);
+    expect(links.status).toBe(200);
+    const google = new URL(links.json.data.googleUrl);
+    expect(google.hostname).toBe("calendar.google.com");
+    expect(google.searchParams.get("action")).toBe("TEMPLATE");
+    expect(google.searchParams.get("dates")).toContain("Z/");
+    expect(links.json.data.icsUrl).toContain("/api/dl/ics?");
+
+    const anotherClient = await call(client, "GET", `bookings/${booking.json.data.id}/calendar-links`, `tma ${init(591)}`);
+    expect(anotherClient.status).toBe(404);
+  });
+
   it("ignores user ids sent in the body — the booking belongs to the signed-in user", async () => {
     const start = DateTime.fromISO(slotStart()).plus({ hours: 2 }).toISO()!;
     const r = await call(client, "POST", "bookings", `tma ${init(601)}`, {

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { AppError } from "@/server/errors";
 import { createApi, num, requireId, type RouteDef } from "@/server/http/handler";
 import { signDownloadUrl } from "@/server/lib/signed-url";
+import { buildBookingGoogleCalendarUrl } from "@/server/services/calendar.service";
 import {
   cancelOwnBooking,
   createBooking,
@@ -105,6 +106,19 @@ const routes: RouteDef[] = [
       const input = rescheduleSchema.parse(await body());
       const b = await rescheduleOwnBooking(actor.userId, requireId(params.id), input);
       return { id: b.id, status: b.status, startAt: b.startAt.toISOString(), masterId: b.masterId };
+    },
+  ],
+  [
+    "GET",
+    "bookings/:id/calendar-links",
+    async ({ actor, params }) => {
+      const id = requireId(params.id);
+      const b = await getBookingRow(id);
+      if (!b || b.clientId !== actor.userId) throw new AppError("NOT_FOUND", 404);
+      return {
+        googleUrl: await buildBookingGoogleCalendarUrl(id, actor.language),
+        icsUrl: signDownloadUrl("ics", { id: String(id), lang: actor.language }, 600),
+      };
     },
   ],
   [
