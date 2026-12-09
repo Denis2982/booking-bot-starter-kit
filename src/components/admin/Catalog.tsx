@@ -9,20 +9,22 @@ import type { CatalogCategory, CatalogService } from "@/lib/types";
 import { Button, Card, Check, ErrorBox, Field, Input, Modal, Select, Spinner, Textarea, useToast } from "../ui";
 import { useAdminCatalog, useSettings } from "./Bookings";
 
+type ServiceForm = Omit<Partial<CatalogService>, "price"> & { price?: string };
+
 export function Catalog() {
   const { t, lang } = useT();
   const qc = useQueryClient();
   const toast = useToast((s) => s.show);
   const cat = useAdminCatalog();
   const settings = useSettings();
-  const [svc, setSvc] = useState<Partial<CatalogService> | null>(null);
+  const [svc, setSvc] = useState<ServiceForm | null>(null);
   const [cg, setCg] = useState<Partial<CatalogCategory> | null>(null);
   const refresh = () => qc.invalidateQueries({ queryKey: ["admin-catalog"] });
   const onError = (e: unknown) => toast(errText(e, t), "err");
   const currency = String(settings.data?.currency ?? "");
 
   const saveSvc = useMutation({
-    mutationFn: (s: Partial<CatalogService>) =>
+    mutationFn: (s: ServiceForm) =>
       api(s.id ? `admin/services/${s.id}` : "admin/services", {
         method: s.id ? "PUT" : "POST",
         body: { categoryId: s.categoryId ?? null, name: s.name, nameEn: s.nameEn || null, description: s.description ?? "", durationMin: Number(s.durationMin), price: Number(s.price ?? 0), active: s.active ?? true, sortOrder: s.sortOrder ?? 0 },
@@ -45,11 +47,17 @@ export function Catalog() {
   if (cat.isLoading) return <Spinner />;
   if (cat.error || !cat.data) return <ErrorBox message={errText(cat.error, t)} />;
   const { services, categories } = cat.data;
+  const validPrice =
+    svc?.price !== undefined &&
+    svc.price.trim() !== "" &&
+    Number.isInteger(Number(svc.price)) &&
+    Number(svc.price) >= 0 &&
+    Number(svc.price) <= 100_000_000;
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2">
-        <Button onClick={() => setSvc({ active: true, durationMin: 60, price: 0 })}>＋ {t("adm.svc.new")}</Button>
+        <Button onClick={() => setSvc({ active: true, durationMin: 60, price: "" })}>＋ {t("adm.svc.new")}</Button>
         <Button variant="secondary" onClick={() => setCg({})}>＋ {t("adm.svc.newCategory")}</Button>
       </div>
 
@@ -73,7 +81,7 @@ export function Catalog() {
               {t("app.min", { n: s.durationMin })} · {categories.find((c) => c.id === s.categoryId)?.name ?? t("adm.svc.noCategory")}
             </div>
             <div className="flex gap-2 pt-1">
-              <Button size="sm" variant="secondary" onClick={() => setSvc(s)}>{t("app.edit")}</Button>
+              <Button size="sm" variant="secondary" onClick={() => setSvc({ ...s, price: String(s.price) })}>{t("app.edit")}</Button>
               <Button size="sm" variant="ghost" className="!text-danger" onClick={async () => (await confirmDialog(t("adm.svc.deleteConfirm"))) && delSvc.mutate(s.id)}>{t("app.delete")}</Button>
             </div>
           </Card>
@@ -93,11 +101,11 @@ export function Catalog() {
             </Field>
             <div className="grid grid-cols-2 gap-2">
               <Field label={t("adm.svc.duration")}><Input type="number" min={5} step={5} value={svc.durationMin ?? ""} onChange={(e) => setSvc({ ...svc, durationMin: Number(e.target.value) })} /></Field>
-              <Field label={`${t("adm.svc.price")}, ${currency}`}><Input type="number" min={0} value={svc.price ?? 0} onChange={(e) => setSvc({ ...svc, price: Number(e.target.value) })} /></Field>
+              <Field label={`${t("adm.svc.price")}, ${currency}`}><Input type="number" min={0} step={1} placeholder="0" value={svc.price ?? ""} onChange={(e) => setSvc({ ...svc, price: e.target.value })} /></Field>
             </div>
             <Field label={t("adm.svc.description")}><Textarea value={svc.description ?? ""} onChange={(e) => setSvc({ ...svc, description: e.target.value })} /></Field>
             <Check label={t("adm.svc.active")} checked={svc.active ?? true} onChange={(v) => setSvc({ ...svc, active: v })} />
-            <Button className="w-full" disabled={!svc.name?.trim() || !svc.durationMin || saveSvc.isPending} onClick={() => saveSvc.mutate(svc)}>{t("app.save")}</Button>
+            <Button className="w-full" disabled={!svc.name?.trim() || !svc.durationMin || !validPrice || saveSvc.isPending} onClick={() => saveSvc.mutate(svc)}>{t("app.save")}</Button>
           </div>
         </Modal>
       )}
