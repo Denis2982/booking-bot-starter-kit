@@ -40,7 +40,7 @@ export function AdminApp() {
         <h1 className="text-lg font-semibold">⚙️ {t("adm.title")}</h1>
         <Link href="/" className="text-sm text-accent">{t("app.home")}</Link>
       </header>
-      <nav className="sticky top-0 z-30 -mx-3 mb-4 flex gap-1 overflow-x-auto bg-bg/95 px-3 py-2 backdrop-blur">
+      <nav className="sticky top-0 z-30 -mx-3 mb-4 flex flex-wrap justify-center gap-2 bg-bg/95 px-3 py-2 backdrop-blur">
         {TABS.map(([k, label]) => (
           <button key={k} onClick={() => setTab(k)} className={cx("shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium", tab === k ? "bg-accent text-accent-fg" : "bg-card border border-line")}>
             {t(label as TKey)}
