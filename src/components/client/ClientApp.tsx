@@ -32,7 +32,7 @@ export function ClientApp() {
   const c = catalog.data;
 
   return (
-    <div className="mx-auto min-h-screen max-w-xl px-3 pb-28 pt-3">
+    <div className="mx-auto min-h-screen max-w-xl px-3 pb-[calc(9rem+env(safe-area-inset-bottom))] pt-3">
       {isDevMode() && <div className="mb-2 rounded-lg bg-warn/15 px-3 py-1 text-center text-xs text-warn">{t("app.demoBanner")}</div>}
       <header className="mb-3 flex items-center justify-between gap-2">
         <div className="min-w-0">
@@ -66,17 +66,19 @@ export function ClientApp() {
       {tab === "book" ? <BookingFlow catalog={c} me={me.data} onDoneNavigate={() => setTab("my")} /> : <MyBookings catalog={c} />}
 
       {(me.data?.roles.isAdmin || me.data?.roles.isMaster) && (
-        <footer className="mt-8 flex flex-wrap justify-center gap-4 text-sm">
-          {me.data.roles.isMaster && (
-            <Link href="/master" className="text-accent">
-              🧰 {t("app.panelMaster")}
-            </Link>
-          )}
-          {me.data.roles.isAdmin && (
-            <Link href="/admin" className="text-accent">
-              ⚙️ {t("app.panelAdmin")}
-            </Link>
-          )}
+        <footer className="fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 border-t border-line bg-bg/95 px-3 py-2 backdrop-blur">
+          <div className="mx-auto flex max-w-xl gap-2">
+            {me.data.roles.isMaster && (
+              <Link href="/master" className="flex min-h-11 flex-1 items-center justify-center rounded-xl border border-line bg-card px-2 text-center text-xs font-medium shadow-sm sm:text-sm">
+                {t("app.panelMaster")}
+              </Link>
+            )}
+            {me.data.roles.isAdmin && (
+              <Link href="/admin" className="flex min-h-11 flex-1 items-center justify-center rounded-xl bg-accent px-2 text-center text-xs font-semibold text-accent-fg shadow-sm sm:text-sm">
+                {t("app.panelAdmin")}
+              </Link>
+            )}
+          </div>
         </footer>
       )}
     </div>

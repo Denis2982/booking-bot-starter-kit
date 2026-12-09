@@ -94,7 +94,7 @@ export function BookingFlow({ catalog, me, onDoneNavigate }: { catalog: Catalog;
       <BackButton visible={s.step > 1} onClick={() => s.setStep((s.step - 1) as 1 | 2 | 3)} />
       <div className="flex items-baseline justify-between">
         <h2 className="text-lg font-semibold">{stepTitle}</h2>
-        <span className="text-xs text-hint">{s.step}/4</span>
+        <span className="whitespace-nowrap text-xs text-hint">{t("book.stepCounter", { step: s.step })}</span>
       </div>
 
       {/* ───── step 1: services ───── */}

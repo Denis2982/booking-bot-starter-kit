@@ -8,7 +8,7 @@ export const adminRu = {
   "adm.nav.broadcast": "Рассылка",
   "adm.nav.settings": "Настройки",
   "adm.forbidden": "Нет доступа к этому разделу.",
-  "adm.title": "Админ-панель",
+  "adm.title": "Панель управления",
 
   // dashboard
   "adm.dash.today": "Записей сегодня",
@@ -228,7 +228,7 @@ export const adminEn: Record<keyof typeof adminRu, string> = {
   "adm.nav.broadcast": "Broadcast",
   "adm.nav.settings": "Settings",
   "adm.forbidden": "You have no access to this section.",
-  "adm.title": "Admin panel",
+  "adm.title": "Management panel",
 
   "adm.dash.today": "Bookings today",
   "adm.dash.upcoming": "Next 7 days",
