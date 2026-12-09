@@ -6,6 +6,7 @@ import { useState } from "react";
 import { api, isDevMode } from "@/lib/api";
 import { errText, useT } from "@/lib/i18n";
 import { useAppStore } from "@/lib/store";
+import { inTelegram } from "@/lib/telegram";
 import type { Catalog } from "@/lib/types";
 import type { Lang } from "@/locales";
 import type { MeData } from "../Providers";
@@ -17,6 +18,7 @@ export function ClientApp() {
   const { t, lang } = useT();
   const qc = useQueryClient();
   const setLang = useAppStore((s) => s.setLang);
+  const [insideTelegram] = useState(() => inTelegram());
   const [tab, setTab] = useState<"book" | "my">("book");
 
   const catalog = useQuery({ queryKey: ["catalog"], queryFn: () => api<Catalog>("client/catalog") });
@@ -32,7 +34,7 @@ export function ClientApp() {
   const c = catalog.data;
 
   return (
-    <div className="mx-auto min-h-screen max-w-xl px-3 pb-[calc(12rem+env(safe-area-inset-bottom))] pt-3">
+    <div className={cx("mx-auto min-h-screen max-w-xl px-3 pt-3", insideTelegram ? "pb-[calc(6rem+env(safe-area-inset-bottom))]" : "pb-[calc(12rem+env(safe-area-inset-bottom))]")}>
       {isDevMode() && <div className="mb-2 rounded-lg bg-warn/15 px-3 py-1 text-center text-xs text-warn">{t("app.demoBanner")}</div>}
       <header className="mb-3 flex items-center justify-between gap-2">
         <div className="min-w-0">
@@ -66,7 +68,7 @@ export function ClientApp() {
       {tab === "book" ? <BookingFlow catalog={c} me={me.data} onDoneNavigate={() => setTab("my")} /> : <MyBookings catalog={c} />}
 
       {(me.data?.roles.isAdmin || me.data?.roles.isMaster) && (
-        <footer className="fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 border-t border-line bg-bg/95 px-3 py-2 backdrop-blur">
+        <footer className={cx("fixed inset-x-0 z-30 border-t border-line bg-bg/95 px-3 py-2 backdrop-blur", insideTelegram ? "bottom-[env(safe-area-inset-bottom)]" : "bottom-[calc(5rem+env(safe-area-inset-bottom))]")}>
           <div className="mx-auto flex max-w-xl gap-2">
             {me.data.roles.isMaster && (
               <Link href="/master" className="flex min-h-11 flex-1 items-center justify-center rounded-xl border border-line bg-card px-2 text-center text-xs font-medium shadow-sm sm:text-sm">
