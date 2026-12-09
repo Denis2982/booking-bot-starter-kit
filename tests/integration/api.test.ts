@@ -1,0 +1,146 @@
+import { DateTime } from "luxon";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { signInitData } from "@/server/lib/telegram-auth";
+import { seedFixture, setupTestDb } from "../helpers/test-db";
+
+let env: Awaited<ReturnType<typeof setupTestDb>>;
+let fx: Awaited<ReturnType<typeof seedFixture>>;
+const BOT = "123456:TEST_TOKEN";
+
+type Handler = (req: Request, ctx: { params: Promise<{ path: string[] }> }) => Promise<Response>;
+let client: Record<string, Handler>;
+let master: Record<string, Handler>;
+let admin: Record<string, Handler>;
+let tickRoute: { POST: (r: Request) => Promise<Response> };
+
+beforeAll(async () => {
+  env = await setupTestDb();
+  process.env.ADMIN_IDS = "900";
+  process.env.DEV_AUTH = "false";
+  fx = await seedFixture();
+  client = (await import("@/app/api/client/[...path]/route")) as unknown as Record<string, Handler>;
+  master = (await import("@/app/api/master/[...path]/route")) as unknown as Record<string, Handler>;
+  admin = (await import("@/app/api/admin/[...path]/route")) as unknown as Record<string, Handler>;
+  tickRoute = (await import("@/app/api/cron/tick/route")) as unknown as typeof tickRoute;
+});
+afterAll(async () => {
+  await env.teardown();
+});
+
+function init(id: number, authDate = Math.floor(Date.now() / 1000)) {
+  return signInitData({ auth_date: String(authDate), user: JSON.stringify({ id, first_name: `U${id}`, language_code: "en" }) }, BOT);
+}
+
+async function call(h: Record<string, Handler>, method: string, path: string, auth: string | null, body?: unknown) {
+  const [p, query] = path.split("?");
+  const req = new Request(`http://localhost/api/x/${p}${query ? `?${query}` : ""}`, {
+    method,
+    headers: { "content-type": "application/json", ...(auth ? { authorization: auth } : {}) },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const res = await h[method](req, { params: Promise.resolve({ path: p.split("/") }) });
+  return { status: res.status, json: (await res.json()) as { ok: boolean; data?: any; error?: { code: string } } };
+}
+
+const slotStart = () =>
+  DateTime.now().setZone("Europe/Moscow").plus({ days: 3 }).set({ hour: 12, minute: 0, second: 0, millisecond: 0 }).toUTC().toISO()!;
+
+describe("authentication", () => {
+  it("rejects missing, forged, expired and dev credentials", async () => {
+    expect((await call(client, "GET", "catalog", null)).status).toBe(401);
+    expect((await call(client, "GET", "catalog", "tma garbage")).status).toBe(401);
+    const forged = init(1).replace(/hash=[0-9a-f]+/, "hash=" + "0".repeat(64));
+    expect((await call(client, "GET", "catalog", `tma ${forged}`)).status).toBe(401);
+    const old = init(1, Math.floor(Date.now() / 1000) - 25 * 3600);
+    expect((await call(client, "GET", "catalog", `tma ${old}`)).status).toBe(401);
+    expect((await call(client, "GET", "catalog", "dev 900")).status).toBe(401); // DEV_AUTH is off
+  });
+  it("accepts a valid signature", async () => {
+    const r = await call(client, "GET", "catalog", `tma ${init(555)}`);
+    expect(r.status).toBe(200);
+    expect(r.json.data.services.length).toBe(2);
+    expect((await call(client, "GET", "me", `tma ${init(555)}`)).json.data.profile.language).toBe("en"); // language from Telegram
+  });
+});
+
+describe("booking via API", () => {
+  it("ignores user ids sent in the body — the booking belongs to the signed-in user", async () => {
+    const start = DateTime.fromISO(slotStart()).plus({ hours: 2 }).toISO()!;
+    const r = await call(client, "POST", "bookings", `tma ${init(601)}`, {
+      serviceIds: [fx.services[0].id], masterId: fx.masters[0].id, startAt: start, name: "Me", phone: "+79991112233",
+      userId: 602, clientId: 1, telegramId: 602,
+    });
+    expect(r.status).toBe(200);
+    const { db } = await import("@/db");
+    const { bookings, users } = await import("@/db/schema");
+    const { eq } = await import("drizzle-orm");
+    const [b] = await db.select().from(bookings).where(eq(bookings.id, r.json.data.id));
+    const [u] = await db.select().from(users).where(eq(users.id, b.clientId));
+    expect(u.telegramId).toBe(601);
+  });
+
+  it("20 parallel HTTP requests for one slot: one 200, nineteen SLOT_TAKEN", async () => {
+    const start = DateTime.fromISO(slotStart()).plus({ days: 1 }).toISO()!;
+    const results = await Promise.all(
+      Array.from({ length: 20 }, (_, i) =>
+        call(client, "POST", "bookings", `tma ${init(700 + i)}`, { serviceIds: [fx.services[0].id], masterId: fx.masters[1].id, startAt: start, name: `N${i}`, phone: "+79990000000" }),
+      ),
+    );
+    expect(results.filter((r) => r.status === 200)).toHaveLength(1);
+    const lost = results.filter((r) => r.status !== 200);
+    expect(lost).toHaveLength(19);
+    for (const l of lost) expect(l.json.error?.code).toBe("SLOT_TAKEN");
+  });
+
+  it("validates input", async () => {
+    const r = await call(client, "POST", "bookings", `tma ${init(801)}`, { serviceIds: [], masterId: null, startAt: "nope", name: "", phone: "1" });
+    expect(r.status).toBe(400);
+    expect(r.json.error?.code).toBe("VALIDATION");
+  });
+});
+
+describe("roles", () => {
+  it("clients cannot use admin or master APIs", async () => {
+    expect((await call(admin, "GET", "dashboard", `tma ${init(555)}`)).status).toBe(403);
+    expect((await call(master, "GET", "bookings", `tma ${init(555)}`)).status).toBe(403);
+  });
+
+  it("admin (ADMIN_IDS) can read everything and appoint another admin", async () => {
+    const a = `tma ${init(900)}`;
+    expect((await call(admin, "GET", "dashboard", a)).status).toBe(200);
+    expect((await call(admin, "GET", "bookings?limit=100", a)).json.data.total).toBeGreaterThan(1);
+    expect((await call(admin, "POST", "admins", a, { telegramId: 901 })).status).toBe(200);
+    expect((await call(admin, "GET", "dashboard", `tma ${init(901)}`)).status).toBe(200);
+    expect((await call(admin, "DELETE", "admins/900", `tma ${init(901)}`)).status).toBe(403); // ADMIN_IDS are not removable
+    expect((await call(admin, "DELETE", "admins/901", a)).status).toBe(200);
+    expect((await call(admin, "GET", "dashboard", `tma ${init(901)}`)).status).toBe(403);
+  });
+
+  it("master sees only own bookings and cannot touch a colleague's", async () => {
+    const m = `tma ${init(111)}`; // Anna (masters[0]) is linked to Telegram 111 in the fixture
+    const mine = await call(master, "GET", "bookings", m);
+    expect(mine.status).toBe(200);
+    expect(mine.json.data.rows.length).toBeGreaterThan(0);
+    for (const b of mine.json.data.rows) expect(b.masterId).toBe(fx.masters[0].id);
+
+    const all = await call(admin, "GET", "bookings?limit=100", `tma ${init(900)}`);
+    const colleague = all.json.data.rows.find((b: { masterId: number }) => b.masterId === fx.masters[1].id);
+    const r = await call(master, "POST", `bookings/${colleague.id}/status`, m, { action: "confirm" });
+    expect(r.status).toBe(403);
+    // master has no 'cancel' action at all
+    expect((await call(master, "POST", `bookings/${mine.json.data.rows[0].id}/status`, m, { action: "cancel" })).status).toBe(400);
+    // master cannot edit a colleague's schedule: the endpoint only ever uses his own id
+    const sch = await call(master, "GET", "schedule", m);
+    expect(sch.status).toBe(200);
+    expect(sch.json.data.rules.length).toBe(7);
+  });
+});
+
+describe("cron endpoint", () => {
+  const post = (headers: Record<string, string>) => tickRoute.POST(new Request("http://localhost/api/cron/tick", { method: "POST", headers }));
+  it("requires the secret", async () => {
+    expect((await post({})).status).toBe(401);
+    expect((await post({ "x-cron-secret": "wrong-secret-0123456789" })).status).toBe(401);
+    expect((await post({ "x-cron-secret": "test-cron-secret-0123456789" })).status).toBe(200);
+  });
+});

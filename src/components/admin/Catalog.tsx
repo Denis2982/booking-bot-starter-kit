@@ -1,0 +1,117 @@
+"use client";
+
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { api } from "@/lib/api";
+import { errText, fmtMoney, pick, useT } from "@/lib/i18n";
+import { confirmDialog } from "@/lib/telegram";
+import type { CatalogCategory, CatalogService } from "@/lib/types";
+import { Button, Card, Check, ErrorBox, Field, Input, Modal, Select, Spinner, Textarea, useToast } from "../ui";
+import { useAdminCatalog, useSettings } from "./Bookings";
+
+export function Catalog() {
+  const { t, lang } = useT();
+  const qc = useQueryClient();
+  const toast = useToast((s) => s.show);
+  const cat = useAdminCatalog();
+  const settings = useSettings();
+  const [svc, setSvc] = useState<Partial<CatalogService> | null>(null);
+  const [cg, setCg] = useState<Partial<CatalogCategory> | null>(null);
+  const refresh = () => qc.invalidateQueries({ queryKey: ["admin-catalog"] });
+  const onError = (e: unknown) => toast(errText(e, t), "err");
+  const currency = String(settings.data?.currency ?? "");
+
+  const saveSvc = useMutation({
+    mutationFn: (s: Partial<CatalogService>) =>
+      api(s.id ? `admin/services/${s.id}` : "admin/services", {
+        method: s.id ? "PUT" : "POST",
+        body: { categoryId: s.categoryId ?? null, name: s.name, nameEn: s.nameEn || null, description: s.description ?? "", durationMin: Number(s.durationMin), price: Number(s.price ?? 0), active: s.active ?? true, sortOrder: s.sortOrder ?? 0 },
+      }),
+    onSuccess: () => { setSvc(null); refresh(); },
+    onError,
+  });
+  const delSvc = useMutation({
+    mutationFn: (id: number) => api<{ result: string }>(`admin/services/${id}`, { method: "DELETE" }),
+    onSuccess: (r) => { if (r.result === "deactivated") toast(t("adm.svc.deactivated")); refresh(); },
+    onError,
+  });
+  const saveCg = useMutation({
+    mutationFn: (c: Partial<CatalogCategory>) => api(c.id ? `admin/categories/${c.id}` : "admin/categories", { method: c.id ? "PUT" : "POST", body: { name: c.name, nameEn: c.nameEn || null, sortOrder: c.sortOrder ?? 0 } }),
+    onSuccess: () => { setCg(null); refresh(); },
+    onError,
+  });
+  const delCg = useMutation({ mutationFn: (id: number) => api(`admin/categories/${id}`, { method: "DELETE" }), onSuccess: refresh, onError });
+
+  if (cat.isLoading) return <Spinner />;
+  if (cat.error || !cat.data) return <ErrorBox message={errText(cat.error, t)} />;
+  const { services, categories } = cat.data;
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={() => setSvc({ active: true, durationMin: 60, price: 0 })}>＋ {t("adm.svc.new")}</Button>
+        <Button variant="secondary" onClick={() => setCg({})}>＋ {t("adm.svc.newCategory")}</Button>
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        {categories.map((c) => (
+          <span key={c.id} className="rounded-full bg-card px-3 py-1 text-sm border border-line">
+            <button onClick={() => setCg(c)}>{pick(c, lang)}</button>
+            <button className="ml-2 text-danger" onClick={async () => (await confirmDialog(t("adm.svc.deleteConfirm"))) && delCg.mutate(c.id)}>✕</button>
+          </span>
+        ))}
+      </div>
+
+      <div className="grid gap-3 md:grid-cols-2">
+        {services.map((s) => (
+          <Card key={s.id} className={`space-y-1 ${s.active ? "" : "opacity-60"}`}>
+            <div className="flex items-start justify-between gap-2">
+              <b>{pick(s, lang)}</b>
+              <span className="whitespace-nowrap text-sm">{fmtMoney(s.price, currency)}</span>
+            </div>
+            <div className="text-xs text-hint">
+              {t("app.min", { n: s.durationMin })} · {categories.find((c) => c.id === s.categoryId)?.name ?? t("adm.svc.noCategory")}
+            </div>
+            <div className="flex gap-2 pt-1">
+              <Button size="sm" variant="secondary" onClick={() => setSvc(s)}>{t("app.edit")}</Button>
+              <Button size="sm" variant="ghost" className="!text-danger" onClick={async () => (await confirmDialog(t("adm.svc.deleteConfirm"))) && delSvc.mutate(s.id)}>{t("app.delete")}</Button>
+            </div>
+          </Card>
+        ))}
+      </div>
+
+      {svc && (
+        <Modal title={svc.id ? t("app.edit") : t("adm.svc.new")} onClose={() => setSvc(null)}>
+          <div className="space-y-3">
+            <Field label={t("adm.svc.name")}><Input value={svc.name ?? ""} onChange={(e) => setSvc({ ...svc, name: e.target.value })} /></Field>
+            <Field label={t("adm.svc.nameEn")}><Input value={svc.nameEn ?? ""} onChange={(e) => setSvc({ ...svc, nameEn: e.target.value })} /></Field>
+            <Field label={t("adm.svc.category")}>
+              <Select value={svc.categoryId ?? ""} onChange={(e) => setSvc({ ...svc, categoryId: e.target.value ? Number(e.target.value) : null })}>
+                <option value="">{t("adm.svc.noCategory")}</option>
+                {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </Select>
+            </Field>
+            <div className="grid grid-cols-2 gap-2">
+              <Field label={t("adm.svc.duration")}><Input type="number" min={5} step={5} value={svc.durationMin ?? ""} onChange={(e) => setSvc({ ...svc, durationMin: Number(e.target.value) })} /></Field>
+              <Field label={`${t("adm.svc.price")}, ${currency}`}><Input type="number" min={0} value={svc.price ?? 0} onChange={(e) => setSvc({ ...svc, price: Number(e.target.value) })} /></Field>
+            </div>
+            <Field label={t("adm.svc.description")}><Textarea value={svc.description ?? ""} onChange={(e) => setSvc({ ...svc, description: e.target.value })} /></Field>
+            <Check label={t("adm.svc.active")} checked={svc.active ?? true} onChange={(v) => setSvc({ ...svc, active: v })} />
+            <Button className="w-full" disabled={!svc.name?.trim() || !svc.durationMin || saveSvc.isPending} onClick={() => saveSvc.mutate(svc)}>{t("app.save")}</Button>
+          </div>
+        </Modal>
+      )}
+
+      {cg && (
+        <Modal title={cg.id ? t("app.edit") : t("adm.svc.newCategory")} onClose={() => setCg(null)}>
+          <div className="space-y-3">
+            <Field label={t("adm.svc.name")}><Input value={cg.name ?? ""} onChange={(e) => setCg({ ...cg, name: e.target.value })} /></Field>
+            <Field label={t("adm.svc.nameEn")}><Input value={cg.nameEn ?? ""} onChange={(e) => setCg({ ...cg, nameEn: e.target.value })} /></Field>
+            <Field label="#"><Input type="number" value={cg.sortOrder ?? 0} onChange={(e) => setCg({ ...cg, sortOrder: Number(e.target.value) })} /></Field>
+            <Button className="w-full" disabled={!cg.name?.trim() || saveCg.isPending} onClick={() => saveCg.mutate(cg)}>{t("app.save")}</Button>
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+}

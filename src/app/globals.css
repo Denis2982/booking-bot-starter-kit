@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-fg: var(--fg);
+  --color-hint: var(--hint);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-danger: #dc2626;
+  --color-ok: #16a34a;
+  --color-warn: #d97706;
+}
+
+:root {
+  --bg: #f3f4f6;
+  --card: #ffffff;
+  --fg: #111827;
+  --hint: #6b7280;
+  --line: #e5e7eb;
+  --accent: #2563eb;
+  --accent-fg: #ffffff;
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #0f1115;
+  --card: #1a1d24;
+  --fg: #f3f4f6;
+  --hint: #9ca3af;
+  --line: #2b303b;
+  --accent: #3b82f6;
+  --accent-fg: #ffffff;
+  color-scheme: dark;
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--fg);
+  min-width: 320px;
+  -webkit-tap-highlight-color: transparent;
+  overflow-x: hidden;
+}
+
+input,
+select,
+textarea {
+  font-size: 16px; /* prevents iOS zoom on focus */
+}
