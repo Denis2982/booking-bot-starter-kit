@@ -44,6 +44,11 @@ body {
   overflow-x: hidden;
 }
 
+button:not(:disabled),
+a[href] {
+  cursor: pointer;
+}
+
 input,
 select,
 textarea {
