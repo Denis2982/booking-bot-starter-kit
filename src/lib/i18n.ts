@@ -27,6 +27,6 @@ export function errText(e: unknown, t: TFn): string {
 export const fmtDateTime = (iso: string, tz: string, lang: Lang) => DateTime.fromISO(iso, { zone: tz }).setLocale(lang).toFormat("ccc, d LLL, HH:mm");
 export const fmtDate = (iso: string, tz: string, lang: Lang) => DateTime.fromISO(iso, { zone: tz }).setLocale(lang).toFormat("ccc, d LLLL");
 export const fmtTime = (iso: string, tz: string) => DateTime.fromISO(iso, { zone: tz }).toFormat("HH:mm");
-export const fmtMoney = (n: number, currency: string) => `${n.toLocaleString("ru-RU")} ${currency}`;
+export const fmtMoney = (n: number, currency: string, lang: Lang) => `${n.toLocaleString(lang)} ${currency}`;
 export const todayIn = (tz: string) => DateTime.now().setZone(tz).toISODate()!;
 export const pick = (o: { name: string; nameEn?: string | null }, lang: Lang) => (lang === "en" && o.nameEn ? o.nameEn : o.name);

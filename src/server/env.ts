@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { parseActiveLanguages } from "@/locales";
 
 const bool = z
   .enum(["true", "false", "1", "0", ""])
@@ -15,6 +16,14 @@ const schema = z.object({
   CRON_SECRET: z.string().default(""),
   APP_SECRET: z.string().default(""),
   ADMIN_IDS: z.string().default(""),
+  ACTIVE_LANGUAGES: z.string().default("ru,en").transform((value, ctx) => {
+    try {
+      return parseActiveLanguages(value);
+    } catch (error) {
+      ctx.addIssue({ code: "custom", message: error instanceof Error ? error.message : "Invalid ACTIVE_LANGUAGES" });
+      return z.NEVER;
+    }
+  }),
   DEV_AUTH: bool,
   DEMO_MODE: bool,
   OUTBOX_PER_TICK: z.coerce.number().int().min(1).max(5000).default(500),

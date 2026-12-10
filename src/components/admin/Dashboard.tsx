@@ -24,7 +24,7 @@ const Stat = ({ label, value }: { label: string; value: string | number }) => (
 );
 
 export function Dashboard() {
-  const { t } = useT();
+  const { t, lang } = useT();
   const q = useQuery({ queryKey: ["dashboard"], queryFn: () => api<Dash>("admin/dashboard"), refetchInterval: 60_000 });
   if (q.isLoading) return <Spinner />;
   if (q.error || !q.data) return <ErrorBox message={errText(q.error, t)} onRetry={() => q.refetch()} />;
@@ -41,7 +41,7 @@ export function Dashboard() {
       <div className="text-sm font-medium text-hint">{t("adm.dash.last30")}</div>
       <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
         <Stat label={t("adm.dash.bookings")} value={d.last30.bookings} />
-        <Stat label={t("adm.dash.revenue")} value={fmtMoney(d.last30.revenue, d.currency)} />
+        <Stat label={t("adm.dash.revenue")} value={fmtMoney(d.last30.revenue, d.currency, lang)} />
         <Stat label={t("adm.dash.noShowRate")} value={`${d.last30.noShowRate}%`} />
         <Stat label={t("adm.dash.newClients")} value={d.last30.newClients} />
         <Stat label={t("adm.dash.completed")} value={d.last30.completed} />
@@ -61,14 +61,14 @@ export function Dashboard() {
         <Card>
           <div className="mb-2 text-sm font-medium">{t("adm.dash.topServices")}</div>
           {d.topServices.map((s) => (
-            <div key={s.name} className="flex justify-between py-0.5 text-sm"><span>{s.name}</span><span className="text-hint">{s.n} · {fmtMoney(s.revenue, d.currency)}</span></div>
+            <div key={s.name} className="flex justify-between py-0.5 text-sm"><span>{s.name}</span><span className="text-hint">{s.n} · {fmtMoney(s.revenue, d.currency, lang)}</span></div>
           ))}
           {d.topServices.length === 0 && <div className="text-sm text-hint">{t("app.noData")}</div>}
         </Card>
         <Card>
           <div className="mb-2 text-sm font-medium">{t("adm.dash.byMaster")}</div>
           {d.byMaster.map((s) => (
-            <div key={s.name} className="flex justify-between py-0.5 text-sm"><span>{s.name}</span><span className="text-hint">{s.n} · {fmtMoney(s.revenue, d.currency)}</span></div>
+            <div key={s.name} className="flex justify-between py-0.5 text-sm"><span>{s.name}</span><span className="text-hint">{s.n} · {fmtMoney(s.revenue, d.currency, lang)}</span></div>
           ))}
           {d.byMaster.length === 0 && <div className="text-sm text-hint">{t("app.noData")}</div>}
         </Card>

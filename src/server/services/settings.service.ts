@@ -1,19 +1,28 @@
 import { IANAZone } from "luxon";
 import { z } from "zod";
 import { db, type Tx } from "@/db";
+import { activeDefaultLanguage, LANGS } from "@/locales";
 import { settings } from "@/db/schema";
 import { AppError } from "@/server/errors";
+import { getEnv } from "@/server/env";
 
 export type Executor = Pick<typeof db, "select" | "insert" | "update" | "delete" | "execute">;
 export type SettingsRow = typeof settings.$inferSelect;
 
+function withActiveDefaultLanguage(row: SettingsRow): SettingsRow {
+  return {
+    ...row,
+    defaultLanguage: activeDefaultLanguage(row.defaultLanguage, getEnv().ACTIVE_LANGUAGES),
+  };
+}
+
 export async function getSettings(ex: Executor | Tx = db): Promise<SettingsRow> {
   const [row] = await ex.select().from(settings).limit(1);
-  if (row) return row;
+  if (row) return withActiveDefaultLanguage(row);
   const [created] = await ex.insert(settings).values({ id: 1 }).onConflictDoNothing().returning();
-  if (created) return created;
+  if (created) return withActiveDefaultLanguage(created);
   const [again] = await ex.select().from(settings).limit(1);
-  return again;
+  return withActiveDefaultLanguage(again);
 }
 
 export const settingsPatchSchema = z
@@ -34,7 +43,7 @@ export const settingsPatchSchema = z
     pendingAutocancelMin: z.number().int().min(0).max(60 * 24 * 7),
     digestHour: z.number().int().min(0).max(23),
     currency: z.string().trim().min(1).max(8),
-    defaultLanguage: z.enum(["ru", "en"]),
+    defaultLanguage: z.enum(LANGS),
   })
   .partial()
   .strict();
@@ -42,10 +51,13 @@ export const settingsPatchSchema = z
 export async function updateSettings(patch: unknown): Promise<SettingsRow> {
   const parsed = settingsPatchSchema.safeParse(patch);
   if (!parsed.success) throw new AppError("VALIDATION", 400, parsed.error.message);
+  if (parsed.data.defaultLanguage && !getEnv().ACTIVE_LANGUAGES.includes(parsed.data.defaultLanguage)) {
+    throw new AppError("VALIDATION", 400, "Default language must be enabled in ACTIVE_LANGUAGES");
+  }
   await getSettings();
   if (Object.keys(parsed.data).length === 0) return getSettings();
   const [row] = await db.update(settings).set(parsed.data).returning();
-  return row;
+  return withActiveDefaultLanguage(row);
 }
 
 /** Settings visible to clients. */
@@ -62,5 +74,6 @@ export function publicSettings(s: SettingsRow) {
     maxActiveBookings: s.maxActiveBookings,
     currency: s.currency,
     defaultLanguage: s.defaultLanguage,
+    activeLanguages: getEnv().ACTIVE_LANGUAGES,
   };
 }

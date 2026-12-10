@@ -5,7 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { api, isDevMode, setDevMode } from "@/lib/api";
 import { useAppStore } from "@/lib/store";
 import { getWebApp, inTelegram } from "@/lib/telegram";
-import { langFromTelegram, isLang } from "@/locales";
+import { langFromTelegram, isActiveLang, type Lang } from "@/locales";
 import { useT } from "@/lib/i18n";
 import { Toaster } from "./ui";
 
@@ -26,9 +26,9 @@ function applyTheme() {
   }
 }
 
-function Boot({ children }: { children: ReactNode }) {
+function Boot({ children, activeLanguages }: { children: ReactNode; activeLanguages: readonly Lang[] }) {
   const setLang = useAppStore((s) => s.setLang);
-  const { t } = useT();
+  const { t, lang } = useT();
   const [ready] = useState<boolean>(() => inTelegram() || isDevMode());
 
   useEffect(() => {
@@ -38,26 +38,30 @@ function Boot({ children }: { children: ReactNode }) {
     applyTheme();
     tg?.onEvent("themeChanged", applyTheme);
     const code = tg?.initDataUnsafe.user?.language_code ?? navigator.language;
-    setLang(langFromTelegram(code));
+    setLang(langFromTelegram(code, activeLanguages[0], activeLanguages));
     return () => tg?.offEvent("themeChanged", applyTheme);
-  }, [setLang]);
+  }, [activeLanguages, setLang]);
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
 
   const me = useQuery({ queryKey: ["me"], queryFn: () => api<MeData>("client/me"), enabled: ready === true });
   useEffect(() => {
     const l = me.data?.profile.language;
-    if (isLang(l)) setLang(l);
-  }, [me.data, setLang]);
+    if (isActiveLang(l, activeLanguages)) setLang(l);
+  }, [activeLanguages, me.data, setLang]);
 
   if (!ready) return <div className="grid min-h-screen place-items-center p-6 text-center text-hint">{t("app.openInTelegram")}</div>;
   return <>{children}</>;
 }
 
-export function Providers({ children, devMode }: { children: ReactNode; devMode: boolean }) {
+export function Providers({ children, devMode, activeLanguages }: { children: ReactNode; devMode: boolean; activeLanguages: readonly Lang[] }) {
   setDevMode(devMode); // must be set before children's effects fire their first request
   const [qc] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false, staleTime: 10_000 } } }));
   return (
     <QueryClientProvider client={qc}>
-      <Boot>{children}</Boot>
+      <Boot activeLanguages={activeLanguages}>{children}</Boot>
       <Toaster />
     </QueryClientProvider>
   );

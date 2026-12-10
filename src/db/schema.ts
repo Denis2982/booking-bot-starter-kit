@@ -75,7 +75,7 @@ export const users = pgTable(
     createdAt: tstz("created_at").notNull().defaultNow(),
     lastSeenAt: tstz("last_seen_at").notNull().defaultNow(),
   },
-  (t) => [check("users_lang", sql`${t.language} in ('ru', 'en')`)],
+  (t) => [check("users_lang", sql`${t.language} in ('ru', 'en', 'uk')`)],
 );
 
 export const masters = pgTable("masters", {

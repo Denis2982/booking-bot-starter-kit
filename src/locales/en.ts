@@ -99,6 +99,7 @@ export const en: Dict = {
   "my.confirmMove": "Reschedule",
   "lang.ru": "Русский",
   "lang.en": "English",
+  "lang.uk": "Українська",
 
   "bot.welcome": "Hello! This is online booking for “{business}”. Tap the button to book.",
   "bot.open": "📅 Book now",
@@ -106,6 +107,8 @@ export const en: Dict = {
   "bot.noBookings": "You have no upcoming bookings.",
   "bot.upcoming": "Your upcoming bookings:",
   "bot.langChanged": "Language switched to English.",
+  "bot.chooseLanguage": "Choose a language:",
+  "bot.languageUnavailable": "This language is no longer available.",
   "bot.help": "Commands:\n/start — open booking\n/my — my bookings\n/lang — change language",
   "bot.masterLinked": "✅ You are linked as master “{name}”. Booking notifications will arrive here.",
   "bot.masterLinkInvalid": "The link is invalid or has already been used.",

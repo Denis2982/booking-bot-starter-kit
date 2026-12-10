@@ -4,7 +4,7 @@ import { admins, masters, users } from "@/db/schema";
 import { getEnv } from "@/server/env";
 import { AppError } from "@/server/errors";
 import { verifyInitData, type TgUser } from "@/server/lib/telegram-auth";
-import { langFromTelegram, type Lang } from "@/locales";
+import { isActiveLang, langFromTelegram, type Lang } from "@/locales";
 import { getSettings, type Executor } from "./settings.service";
 
 export type UserRow = typeof users.$inferSelect;
@@ -34,6 +34,8 @@ export async function listAdminTelegramIds(ex: Executor = db): Promise<number[]>
 
 export async function upsertTelegramUser(tg: TgUser, ex: Executor = db): Promise<UserRow> {
   const settings = await getSettings(ex);
+  const activeLanguages = getEnv().ACTIVE_LANGUAGES;
+  const initialLanguage = langFromTelegram(tg.language_code, settings.defaultLanguage as Lang, activeLanguages);
   const [row] = await ex
     .insert(users)
     .values({
@@ -41,13 +43,18 @@ export async function upsertTelegramUser(tg: TgUser, ex: Executor = db): Promise
       firstName: tg.first_name ?? "",
       lastName: tg.last_name ?? "",
       username: tg.username ?? null,
-      language: langFromTelegram(tg.language_code, settings.defaultLanguage as Lang),
+      language: initialLanguage,
     })
     .onConflictDoUpdate({
       target: users.telegramId,
       set: { firstName: tg.first_name ?? "", lastName: tg.last_name ?? "", username: tg.username ?? null, lastSeenAt: new Date() },
     })
     .returning();
+  if (!isActiveLang(row.language, activeLanguages)) {
+    const [updated] = await ex.update(users).set({ language: initialLanguage }).where(eq(users.id, row.id)).returning();
+    if (!updated) throw new AppError("NOT_FOUND", 404);
+    return updated;
+  }
   return row;
 }
 

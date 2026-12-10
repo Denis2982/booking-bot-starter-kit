@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { getEnv } from "@/server/env";
 import { AppError } from "@/server/errors";
-import { isLang, t, type Lang } from "@/locales";
+import { isActiveLang, isLang, t, type Lang, type TKey } from "@/locales";
 import { buildActor, upsertTelegramUser } from "@/server/services/auth.service";
 import { listClientBookings, setBookingStatus } from "@/server/services/booking.service";
 import { bindMasterByToken } from "@/server/services/catalog.service";
@@ -72,9 +72,23 @@ export function getBot(): Bot {
   b.command("lang", async (ctx) => {
     if (!ctx.from) return;
     const user = await ctxUser(ctx.from);
-    const next: Lang = user.language === "ru" ? "en" : "ru";
+    const lang = user.language as Lang;
+    const keyboard = new InlineKeyboard();
+    for (const language of getEnv().ACTIVE_LANGUAGES) {
+      keyboard.text(t(lang, `lang.${language}` as TKey), `lang:${language}`);
+    }
+    await ctx.reply(t(lang, "bot.chooseLanguage"), { reply_markup: keyboard });
+  });
+
+  b.callbackQuery(/^lang:(ru|en|uk)$/, async (ctx) => {
+    const user = await ctxUser(ctx.from);
+    const next = ctx.match[1] as Lang;
+    if (!isActiveLang(next, getEnv().ACTIVE_LANGUAGES)) {
+      await ctx.answerCallbackQuery({ text: t(user.language as Lang, "bot.languageUnavailable"), show_alert: true });
+      return;
+    }
     await db.update(users).set({ language: next }).where(eq(users.id, user.id));
-    await ctx.reply(t(next, "bot.langChanged"));
+    await ctx.answerCallbackQuery({ text: t(next, "bot.langChanged") });
   });
 
   b.command("help", async (ctx) => {

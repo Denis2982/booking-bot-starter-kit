@@ -79,7 +79,7 @@ export function Clients() {
               {c.phone ?? "—"} {c.username && `· @${c.username}`} {!c.telegramId && `· ${t("adm.cl.walkin")}`}
             </div>
             <div className="text-xs">
-              {t("adm.cl.visits")}: {c.visits} · {t("adm.cl.noShows")}: {c.noShows} · {t("adm.cl.spent")}: {fmtMoney(c.spent, currency)}
+              {t("adm.cl.visits")}: {c.visits} · {t("adm.cl.noShows")}: {c.noShows} · {t("adm.cl.spent")}: {fmtMoney(c.spent, currency, lang)}
               {c.lastVisit && ` · ${fmtDateTime(c.lastVisit, tz, lang)}`}
             </div>
             {c.tags.length > 0 && <div className="flex flex-wrap gap-1">{c.tags.map((x) => <span key={x} className="rounded-full bg-accent/15 px-2 py-0.5 text-xs text-accent">{x}</span>)}</div>}
@@ -138,7 +138,7 @@ function ClientModal({ id, tz, currency, onClose }: { id: number; tz: string; cu
               <div key={b.id} className="flex items-center justify-between gap-2 rounded-xl bg-card p-2.5 text-sm">
                 <div className="min-w-0">
                   <div>{fmtDateTime(b.startAt, tz, lang)}</div>
-                  <div className="truncate text-xs text-hint">{b.items.map((i) => i.name).join(", ")} · {b.masterName} · {fmtMoney(b.totalPrice, currency)}</div>
+                  <div className="truncate text-xs text-hint">{b.items.map((i) => i.name).join(", ")} · {b.masterName} · {fmtMoney(b.totalPrice, currency, lang)}</div>
                 </div>
                 <StatusChip status={b.status} />
               </div>

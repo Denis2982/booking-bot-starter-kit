@@ -111,7 +111,7 @@ export function BookingFlow({ catalog, me, onDoneNavigate }: { catalog: Catalog;
                       <div className="min-w-0 flex-1">
                         <div className="font-medium">{pick(x, lang)}</div>
                         <div className="text-sm text-hint">
-                          {t("app.min", { n: x.durationMin })} · {fmtMoney(x.price, currency)}
+                          {t("app.min", { n: x.durationMin })} · {fmtMoney(x.price, currency, lang)}
                         </div>
                       </div>
                       <div className={cx("grid h-6 w-6 shrink-0 place-items-center rounded-full border text-sm", on ? "border-accent bg-accent text-accent-fg" : "border-line")}>{on && "✓"}</div>
@@ -123,7 +123,7 @@ export function BookingFlow({ catalog, me, onDoneNavigate }: { catalog: Catalog;
           })}
           {selected.length > 0 && (
             <div className="rounded-xl bg-card p-3 text-sm">
-              {t("book.selected", { n: selected.length })} · {t("app.min", { n: totalMin })} · <b>{fmtMoney(totalPrice, currency)}</b>
+              {t("book.selected", { n: selected.length })} · {t("app.min", { n: totalMin })} · <b>{fmtMoney(totalPrice, currency, lang)}</b>
             </div>
           )}
           <MainButton text={t("book.continue")} disabled={selected.length === 0} onClick={() => s.setStep(2)} />
@@ -188,7 +188,7 @@ export function BookingFlow({ catalog, me, onDoneNavigate }: { catalog: Catalog;
               </div>
             )}
             <div className="pt-1 text-base">
-              {t("book.total")}: <b>{fmtMoney(totalPrice, currency)}</b> · {t("app.min", { n: totalMin })}
+              {t("book.total")}: <b>{fmtMoney(totalPrice, currency, lang)}</b> · {t("app.min", { n: totalMin })}
             </div>
           </Card>
           <Field label={t("book.name")} hint={s.name && nameErr ? t("book.nameRequired") : undefined}>

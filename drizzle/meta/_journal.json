@@ -15,6 +15,13 @@
       "when": 1796755928568,
       "tag": "0001_exclusion",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796899815693,
+      "tag": "0002_add_uk_language",
+      "breakpoints": true
     }
   ]
 }

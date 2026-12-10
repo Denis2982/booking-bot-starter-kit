@@ -75,10 +75,10 @@ export function Catalog() {
           <Card key={s.id} className={`space-y-1 ${s.active ? "" : "opacity-60"}`}>
             <div className="flex items-start justify-between gap-2">
               <b>{pick(s, lang)}</b>
-              <span className="whitespace-nowrap text-sm">{fmtMoney(s.price, currency)}</span>
+              <span className="whitespace-nowrap text-sm">{fmtMoney(s.price, currency, lang)}</span>
             </div>
             <div className="text-xs text-hint">
-              {t("app.min", { n: s.durationMin })} · {categories.find((c) => c.id === s.categoryId)?.name ?? t("adm.svc.noCategory")}
+              {t("app.min", { n: s.durationMin })} · {pick(categories.find((c) => c.id === s.categoryId) ?? { name: t("adm.svc.noCategory") }, lang)}
             </div>
             <div className="flex gap-2 pt-1">
               <Button size="sm" variant="secondary" onClick={() => setSvc({ ...s, price: String(s.price) })}>{t("app.edit")}</Button>

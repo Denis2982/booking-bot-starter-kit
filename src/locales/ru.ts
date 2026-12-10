@@ -101,6 +101,7 @@ export const ru = {
   "my.confirmMove": "Перенести",
   "lang.ru": "Русский",
   "lang.en": "English",
+  "lang.uk": "Українська",
 
   // bot
   "bot.welcome": "Здравствуйте! Это онлайн-запись «{business}». Нажмите кнопку, чтобы записаться.",
@@ -109,6 +110,8 @@ export const ru = {
   "bot.noBookings": "У вас нет предстоящих записей.",
   "bot.upcoming": "Ваши ближайшие записи:",
   "bot.langChanged": "Язык переключён на русский.",
+  "bot.chooseLanguage": "Выберите язык:",
+  "bot.languageUnavailable": "Этот язык больше недоступен.",
   "bot.help": "Команды:\n/start — открыть запись\n/my — мои записи\n/lang — сменить язык",
   "bot.masterLinked": "✅ Вы привязаны как мастер «{name}». Уведомления о записях будут приходить сюда.",
   "bot.masterLinkInvalid": "Ссылка недействительна или уже использована.",

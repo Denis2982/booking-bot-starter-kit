@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { errText, useT } from "@/lib/i18n";
 import { openExternal } from "@/lib/telegram";
+import { type Lang } from "@/locales";
 import { Button, Card, Check, ErrorBox, Field, Input, Select, Spinner, useToast } from "../ui";
 
 interface S {
@@ -24,7 +25,7 @@ interface S {
   pendingAutocancelMin: number;
   digestHour: number;
   currency: string;
-  defaultLanguage: "ru" | "en";
+  defaultLanguage: Lang;
 }
 interface AdminRow {
   telegramId: number;
@@ -36,17 +37,19 @@ export function Settings() {
   const { t } = useT();
   const qc = useQueryClient();
   const toast = useToast((s) => s.show);
-  const q = useQuery({ queryKey: ["admin-settings"], queryFn: () => api<S & { id: number }>("admin/settings") });
+  const q = useQuery({ queryKey: ["admin-settings"], queryFn: () => api<S & { id: number; activeLanguages: Lang[] }>("admin/settings") });
   const admins = useQuery({ queryKey: ["admin-admins"], queryFn: () => api<AdminRow[]>("admin/admins") });
   const [s, setS] = useState<S | null>(null);
+  const [activeLanguages, setActiveLanguages] = useState<Lang[]>([]);
   const [newAdmin, setNewAdmin] = useState("");
   const [period, setPeriod] = useState({ from: "", to: "" });
   useEffect(() => {
     if (q.data) {
-      const { id: _id, ...rest } = q.data;
+      const { id: _id, activeLanguages: enabledLanguages, ...rest } = q.data;
       void _id;
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setS(rest);
+      setActiveLanguages(enabledLanguages);
     }
   }, [q.data]);
 
@@ -91,9 +94,8 @@ export function Settings() {
         <div className="grid grid-cols-2 gap-2">
           <Field label={t("adm.set.currency")}><Input value={s.currency} onChange={str("currency")} /></Field>
           <Field label={t("adm.set.lang")}>
-            <Select value={s.defaultLanguage} onChange={(e) => setS({ ...s, defaultLanguage: e.target.value as "ru" | "en" })}>
-              <option value="ru">{t("lang.ru")}</option>
-              <option value="en">{t("lang.en")}</option>
+            <Select value={s.defaultLanguage} onChange={(e) => setS({ ...s, defaultLanguage: e.target.value as Lang })}>
+              {activeLanguages.map((language) => <option key={language} value={language}>{t(`lang.${language}`)}</option>)}
             </Select>
           </Field>
         </div>

@@ -69,7 +69,7 @@ export function MyBookings({ catalog }: { catalog: Catalog }) {
         </div>
         <div className="text-sm">{b.items.map((i) => pick(i, lang)).join(", ")}</div>
         <div className="text-sm text-hint">
-          {b.masterName} · {t("app.min", { n: b.totalDurationMin })} · {fmtMoney(b.totalPrice, currency)}
+          {b.masterName} · {t("app.min", { n: b.totalDurationMin })} · {fmtMoney(b.totalPrice, currency, lang)}
         </div>
         {active && (
           <>

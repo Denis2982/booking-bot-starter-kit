@@ -19,6 +19,7 @@ import {
 import { allTags, getClient, listClients, updateClient } from "@/server/services/clients.service";
 import { getSchedule, saveSchedule } from "@/server/services/schedule.service";
 import { getSettings, updateSettings } from "@/server/services/settings.service";
+import { getEnv } from "@/server/env";
 import { getDashboard } from "@/server/services/stats.service";
 
 export const dynamic = "force-dynamic";
@@ -43,7 +44,7 @@ const exportSchema = z.object({
 
 const routes: RouteDef[] = [
   ["GET", "dashboard", async () => getDashboard()],
-  ["GET", "settings", async () => getSettings()],
+  ["GET", "settings", async () => ({ ...await getSettings(), activeLanguages: getEnv().ACTIVE_LANGUAGES })],
   ["PUT", "settings", async ({ body }) => updateSettings(await body())],
 
   ["GET", "catalog", async () => getAdminCatalog()],

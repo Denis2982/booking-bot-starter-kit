@@ -3,7 +3,8 @@ import { z } from "zod";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { AppError } from "@/server/errors";
-import { isLang } from "@/locales";
+import { isActiveLang } from "@/locales";
+import { getEnv } from "@/server/env";
 import { listBookings, normalizePhone } from "./booking.service";
 
 export const clientPatchSchema = z
@@ -84,7 +85,10 @@ export async function allTags(): Promise<string[]> {
 
 export async function updateOwnProfile(userId: number, input: { language?: unknown; phone?: unknown }) {
   const patch: Partial<typeof users.$inferInsert> = {};
-  if (isLang(input.language)) patch.language = input.language;
+  if (input.language !== undefined) {
+    if (!isActiveLang(input.language, getEnv().ACTIVE_LANGUAGES)) throw new AppError("VALIDATION", 400, "language is not enabled");
+    patch.language = input.language;
+  }
   if (typeof input.phone === "string" && input.phone.trim()) patch.phone = normalizePhone(input.phone);
   if (Object.keys(patch).length) await db.update(users).set(patch).where(eq(users.id, userId));
 }

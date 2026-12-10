@@ -98,10 +98,16 @@ Tests use `TEST_DATABASE_URL` or `DATABASE_URL`; the user needs the `CREATE DATA
 | `CRON_SECRET` | secret for `POST /api/cron/tick` (≥16 chars) |
 | `APP_SECRET` | signs one-time `.ics`/`.xlsx` download links |
 | `ADMIN_IDS` | comma-separated Telegram IDs of super-admins |
+| `ACTIVE_LANGUAGES` | Languages available in the Mini App and `/lang`: `ru,en`, `uk,en`, or `ru,en,uk` (default: `ru,en`) |
 | `DEV_AUTH`, `DEMO_MODE` | development only; forbidden in production |
 | `OUTBOX_PER_TICK` | max messages per cron tick (default 500; broadcasts are sent in batches of 25) |
 
 Secrets live **only** in `.env` (git-ignored and docker-ignored).
+
+### Languages
+Russian, English, and Ukrainian locales are included. `ACTIVE_LANGUAGES` is a comma-separated list of unique language codes from `ru,en,uk`; an empty or invalid value prevents startup. Configure it in the deployment environment (for example, Vercel Environment Variables), not in the admin panel. The business default language must be enabled. A new user receives their Telegram language if it is supported and enabled; otherwise, the business default is used. A user's later manual selection is saved in their profile.
+
+Version 1 does not provide separate Ukrainian translations for catalog data: service and category names appear as entered by the business owner; the existing English `nameEn` fields remain a separate exception. The Ukrainian locale translates system UI, bot messages, notifications, Excel headers, and calendar event text.
 
 ---
 

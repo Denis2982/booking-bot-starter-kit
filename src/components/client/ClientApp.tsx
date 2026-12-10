@@ -42,7 +42,7 @@ export function ClientApp() {
           {c.settings.businessAddress && <div className="truncate text-xs text-hint">{c.settings.businessAddress}</div>}
         </div>
         <div className="flex shrink-0 overflow-hidden rounded-lg border border-line text-xs">
-          {(["ru", "en"] as Lang[]).map((l) => (
+          {c.settings.activeLanguages.length > 1 && c.settings.activeLanguages.map((l) => (
             <button
               key={l}
               onClick={() => {

@@ -1,3 +1,4 @@
+import type { Lang } from "@/locales";
 export type { BookingDto } from "@/server/services/booking.service";
 
 export interface CatalogService {
@@ -35,7 +36,8 @@ export interface Catalog {
     confirmationMode: "auto" | "manual";
     maxActiveBookings: number;
     currency: string;
-    defaultLanguage: string;
+    defaultLanguage: Lang;
+    activeLanguages: Lang[];
   };
   categories: CatalogCategory[];
   services: CatalogService[];

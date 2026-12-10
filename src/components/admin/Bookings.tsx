@@ -55,7 +55,7 @@ export function BookingCard({ b, base, tz, currency }: { b: BookingDto; base: "a
       </div>
       <div className="text-sm">{b.items.map((i) => pick(i, lang)).join(", ")}</div>
       <div className="text-xs text-hint">
-        #{b.id} · {b.masterName} · {fmtMoney(b.totalPrice, currency)} · {b.source === "admin" ? "✍️" : "📱"}
+        #{b.id} · {b.masterName} · {fmtMoney(b.totalPrice, currency, lang)} · {b.source === "admin" ? "✍️" : "📱"}
       </div>
       {b.comment && <div className="rounded-lg bg-bg px-2 py-1 text-sm text-hint">💬 {b.comment}</div>}
       <div className="flex flex-wrap gap-2 pt-1">

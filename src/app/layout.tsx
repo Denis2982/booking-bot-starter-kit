@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import type { ReactNode } from "react";
 import { Providers } from "@/components/Providers";
+import { parseActiveLanguages } from "@/locales";
 import { getEnv } from "@/server/env";
 import "./globals.css";
 
@@ -29,13 +30,14 @@ function devModeEnabled(): boolean {
 }
 
 export default function RootLayout({ children }: { children: ReactNode }) {
+  const activeLanguages = parseActiveLanguages(process.env.ACTIVE_LANGUAGES ?? "ru,en");
   return (
     <html lang="ru" suppressHydrationWarning>
       <head>
         <Script src="https://telegram.org/js/telegram-web-app.js" strategy="beforeInteractive" />
       </head>
       <body className="antialiased">
-        <Providers devMode={devModeEnabled()}>{children}</Providers>
+        <Providers activeLanguages={activeLanguages} devMode={devModeEnabled()}>{children}</Providers>
       </body>
     </html>
   );

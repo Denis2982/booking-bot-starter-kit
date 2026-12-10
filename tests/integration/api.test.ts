@@ -1,4 +1,6 @@
 import { DateTime } from "luxon";
+import ExcelJS from "exceljs";
+import { Readable } from "node:stream";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { signInitData } from "@/server/lib/telegram-auth";
 import { seedFixture, setupTestDb } from "../helpers/test-db";
@@ -86,6 +88,64 @@ describe("booking via API", () => {
 
     const anotherClient = await call(client, "GET", `bookings/${booking.json.data.id}/calendar-links`, `tma ${init(591)}`);
     expect(anotherClient.status).toBe(404);
+  });
+
+  it("generates Ukrainian ICS text and an Excel export with Ukrainian headers", async () => {
+    const owner = `tma ${init(592)}`;
+    const start = DateTime.fromISO(slotStart()).plus({ hours: 3 }).toISO()!;
+    const booking = await call(client, "POST", "bookings", owner, {
+      serviceIds: [fx.services[0].id],
+      masterId: fx.masters[1].id,
+      startAt: start,
+      name: "Localization test",
+      phone: "+79991112233",
+    });
+    expect(booking.status).toBe(200);
+
+    const { buildBookingIcs } = await import("@/server/services/calendar.service");
+    const ics = await buildBookingIcs(booking.json.data.id, "uk");
+    expect(ics).toContain("DTSTART:");
+    expect(ics).toContain("DESCRIPTION:Майстер:");
+
+    const { bookingsWorkbook } = await import("@/server/services/export.service");
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.read(Readable.from([await bookingsWorkbook({}, "uk")]));
+    const sheet = workbook.getWorksheet("Записи");
+    expect(sheet).toBeDefined();
+    expect(sheet!.getRow(1).getCell(2).value).toBe("Дата");
+    expect(sheet!.getRow(1).getCell(10).value).toBe("Сума");
+    const bookingRow = sheet!.getRows(2, sheet!.rowCount - 1)?.find((row) => row.getCell(1).value === booking.json.data.id);
+    expect(bookingRow?.getCell(2).value).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(typeof bookingRow?.getCell(10).value).toBe("number");
+  });
+
+  it("uses Telegram Ukrainian only when enabled and validates the business default", async () => {
+    const previousLanguages = process.env.ACTIVE_LANGUAGES;
+    const { resetEnvCache } = await import("@/server/env");
+    const { upsertTelegramUser } = await import("@/server/services/auth.service");
+    try {
+      process.env.ACTIVE_LANGUAGES = "uk,en";
+      resetEnvCache();
+      const { updateSettings } = await import("@/server/services/settings.service");
+      await updateSettings({ defaultLanguage: "en" });
+
+      const enabledUser = await upsertTelegramUser({ id: 920001, first_name: "Ukrainian", language_code: "uk" });
+      expect(enabledUser.language).toBe("uk");
+
+      process.env.ACTIVE_LANGUAGES = "en";
+      resetEnvCache();
+      const fallbackUser = await upsertTelegramUser({ id: 920002, first_name: "Fallback", language_code: "uk" });
+      expect(fallbackUser.language).toBe("en");
+      const normalizedExistingUser = await upsertTelegramUser({ id: 920001, first_name: "Ukrainian", language_code: "uk" });
+      expect(normalizedExistingUser.language).toBe("en");
+
+      const invalidDefault = await call(admin, "PUT", "settings", `tma ${init(900)}`, { defaultLanguage: "uk" });
+      expect(invalidDefault.status).toBe(400);
+    } finally {
+      if (previousLanguages === undefined) delete process.env.ACTIVE_LANGUAGES;
+      else process.env.ACTIVE_LANGUAGES = previousLanguages;
+      resetEnvCache();
+    }
   });
 
   it("ignores user ids sent in the body — the booking belongs to the signed-in user", async () => {
