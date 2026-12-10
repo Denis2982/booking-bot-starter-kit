@@ -140,7 +140,7 @@ export function Catalog() {
           <div className="space-y-3">
             <Field label={t("adm.svc.name")}><Input value={cg.name ?? ""} onChange={(e) => setCg({ ...cg, name: e.target.value })} /></Field>
             <Field label={t("adm.svc.nameEn")}><Input value={cg.nameEn ?? ""} onChange={(e) => setCg({ ...cg, nameEn: e.target.value })} /></Field>
-            <Field label="#"><NumberInput value={cg.sortOrder ?? 0} onChange={(e) => setCg({ ...cg, sortOrder: Number(e.target.value) })} /></Field>
+            <Field label={t("adm.svc.sortOrder")}><NumberInput value={cg.sortOrder ?? 0} onChange={(e) => setCg({ ...cg, sortOrder: Number(e.target.value) })} /></Field>
             <Button className="w-full" disabled={!cg.name?.trim() || saveCg.isPending} onClick={() => saveCg.mutate(cg)}>{t("app.save")}</Button>
           </div>
         </Modal>

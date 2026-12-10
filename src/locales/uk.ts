@@ -203,6 +203,7 @@ export const ukAdmin: Record<keyof typeof adminRu, string> = {
   "adm.svc.active": "Активна",
   "adm.svc.categories": "Категорії",
   "adm.svc.newCategory": "Нова категорія",
+  "adm.svc.sortOrder": "Порядок відображення",
   "adm.svc.archived": "В архіві",
   "adm.svc.deactivated": "Послугу переміщено до архіву. Клієнти більше не побачать її під час запису, історію збережено.",
   "adm.svc.restore": "Відновити",
