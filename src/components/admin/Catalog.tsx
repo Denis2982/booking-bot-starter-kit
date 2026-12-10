@@ -27,7 +27,7 @@ export function Catalog() {
     mutationFn: (s: ServiceForm) =>
       api(s.id ? `admin/services/${s.id}` : "admin/services", {
         method: s.id ? "PUT" : "POST",
-        body: { categoryId: s.categoryId ?? null, name: s.name, nameEn: s.nameEn || null, description: s.description ?? "", durationMin: Number(s.durationMin), price: Number(s.price ?? 0), active: s.active ?? true, sortOrder: s.sortOrder ?? 0 },
+        body: { categoryId: s.categoryId ?? null, name: s.name, nameEn: s.nameEn || null, description: s.description ?? "", descriptionEn: s.descriptionEn ?? "", descriptionUk: s.descriptionUk ?? "", durationMin: Number(s.durationMin), price: Number(s.price ?? 0), active: s.active ?? true, sortOrder: s.sortOrder ?? 0 },
       }),
     onSuccess: () => { setSvc(null); refresh(); },
     onError,
@@ -46,6 +46,8 @@ export function Catalog() {
           name: service.name,
           nameEn: service.nameEn,
           description: service.description,
+          descriptionEn: service.descriptionEn,
+          descriptionUk: service.descriptionUk,
           durationMin: service.durationMin,
           price: service.price,
           active: true,
@@ -128,7 +130,9 @@ export function Catalog() {
               <Field label={t("adm.svc.duration")}><NumberInput min={5} step={5} value={svc.durationMin ?? ""} onChange={(e) => setSvc({ ...svc, durationMin: Number(e.target.value) })} /></Field>
               <Field label={`${t("adm.svc.price")}, ${currency}`}><NumberInput min={0} step={1} placeholder="0" value={svc.price ?? ""} onChange={(e) => setSvc({ ...svc, price: e.target.value })} /></Field>
             </div>
-            <Field label={t("adm.svc.description")}><Textarea value={svc.description ?? ""} onChange={(e) => setSvc({ ...svc, description: e.target.value })} /></Field>
+            <Field label={t("adm.svc.description")}><Textarea maxLength={1000} value={svc.description ?? ""} onChange={(e) => setSvc({ ...svc, description: e.target.value })} /></Field>
+            <Field label={t("adm.svc.descriptionEn")}><Textarea maxLength={1000} value={svc.descriptionEn ?? ""} onChange={(e) => setSvc({ ...svc, descriptionEn: e.target.value })} /></Field>
+            <Field label={t("adm.svc.descriptionUk")}><Textarea maxLength={1000} value={svc.descriptionUk ?? ""} onChange={(e) => setSvc({ ...svc, descriptionUk: e.target.value })} /></Field>
             <Check label={t("adm.svc.active")} checked={svc.active ?? true} onChange={(v) => setSvc({ ...svc, active: v })} />
             <Button className="w-full" disabled={!svc.name?.trim() || !svc.durationMin || !validPrice || saveSvc.isPending} onClick={() => saveSvc.mutate(svc)}>{t("app.save")}</Button>
           </div>

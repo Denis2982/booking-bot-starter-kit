@@ -104,6 +104,8 @@ export const services = pgTable(
     name: text("name").notNull(),
     nameEn: text("name_en"),
     description: text("description").notNull().default(""),
+    descriptionEn: text("description_en").notNull().default(""),
+    descriptionUk: text("description_uk").notNull().default(""),
     durationMin: integer("duration_min").notNull(),
     price: integer("price").notNull().default(0),
     active: boolean("active").notNull().default(true),

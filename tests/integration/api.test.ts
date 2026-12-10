@@ -65,6 +65,30 @@ describe("authentication", () => {
   });
 });
 
+describe("service descriptions", () => {
+  it("saves all descriptions and includes them in the client catalog", async () => {
+    const created = await call(admin, "POST", "services", `tma ${init(900)}`, {
+      name: "Localized service",
+      nameEn: "Localized service",
+      description: "Основное описание",
+      descriptionEn: "English description",
+      descriptionUk: "Український опис",
+      durationMin: 30,
+      price: 500,
+      active: true,
+    });
+    expect(created.status).toBe(200);
+
+    const catalog = await call(client, "GET", "catalog", `tma ${init(901)}`);
+    const service = catalog.json.data.services.find((item: { id: number }) => item.id === created.json.data.id);
+    expect(service).toMatchObject({
+      description: "Основное описание",
+      descriptionEn: "English description",
+      descriptionUk: "Український опис",
+    });
+  });
+});
+
 describe("booking via API", () => {
   it("returns calendar links only to the booking owner", async () => {
     const owner = `tma ${init(590)}`;

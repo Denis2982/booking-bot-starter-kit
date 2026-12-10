@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fmtDateTime, fmtMoney } from "@/lib/i18n";
+import { fmtDateTime, fmtMoney, pickDescription } from "@/lib/i18n";
 import { adminRu } from "@/locales/admin";
 import { ru } from "@/locales/ru";
 import { activeDefaultLanguage, isLang, langFromTelegram, parseActiveLanguages, t, type TKey } from "@/locales";
@@ -34,5 +34,15 @@ describe("Ukrainian formatting", () => {
   it("formats dates and numbers using the Ukrainian locale", () => {
     expect(fmtDateTime("2030-03-01T10:00:00Z", "UTC", "uk").toLowerCase()).toContain("бер");
     expect(fmtMoney(12345, "UAH", "uk")).toBe(`${(12345).toLocaleString("uk")} UAH`);
+  });
+});
+
+describe("localized service descriptions", () => {
+  const service = { description: "Основной текст", descriptionEn: "English text", descriptionUk: "" };
+
+  it("uses the selected translation and falls back to the primary description", () => {
+    expect(pickDescription(service, "ru")).toBe("Основной текст");
+    expect(pickDescription(service, "en")).toBe("English text");
+    expect(pickDescription(service, "uk")).toBe("Основной текст");
   });
 });

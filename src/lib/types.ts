@@ -7,6 +7,8 @@ export interface CatalogService {
   name: string;
   nameEn: string | null;
   description: string;
+  descriptionEn: string;
+  descriptionUk: string;
   durationMin: number;
   price: number;
   active: boolean;

@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { api, ApiError } from "@/lib/api";
-import { errText, fmtDateTime, fmtMoney, pick, useT } from "@/lib/i18n";
+import { errText, fmtDateTime, fmtMoney, pick, pickDescription, useT } from "@/lib/i18n";
 import { useBookingStore } from "@/lib/store";
 import { haptic } from "@/lib/telegram";
 import type { Catalog } from "@/lib/types";
@@ -112,10 +112,12 @@ export function BookingFlow({ catalog, me, onDoneNavigate }: { catalog: Catalog;
                 {cat.id !== 0 && <div className="pt-1 text-sm font-medium text-hint">{pick(cat, lang)}</div>}
                 {list.map((x) => {
                   const on = s.serviceIds.includes(x.id);
+                  const description = pickDescription(x, lang);
                   return (
                     <Card key={x.id} onClick={() => s.toggleService(x.id)} className={cx("flex items-center gap-3", on && "border-accent ring-1 ring-accent")}>
                       <div className="min-w-0 flex-1">
                         <div className="font-medium">{pick(x, lang)}</div>
+                        {description.trim() && <div className="whitespace-pre-line text-sm text-hint">{description}</div>}
                         <div className="text-sm text-hint">
                           {t("app.min", { n: x.durationMin })} · {fmtMoney(x.price, currency, lang)}
                         </div>

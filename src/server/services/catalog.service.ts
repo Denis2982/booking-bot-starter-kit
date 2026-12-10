@@ -17,6 +17,8 @@ export const serviceSchema = z.object({
   name: z.string().trim().min(1).max(120),
   nameEn: z.string().trim().max(120).nullish().transform((v) => v || null),
   description: z.string().trim().max(1000).default(""),
+  descriptionEn: z.string().trim().max(1000).default(""),
+  descriptionUk: z.string().trim().max(1000).default(""),
   durationMin: z.number().int().min(5).max(24 * 60),
   price: z.number().int().min(0).max(100_000_000),
   active: z.boolean().default(true),
