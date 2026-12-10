@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ChangeEventHandler, type FocusEventHandler, type InputHTMLAttributes, type ReactNode } from "react";
 import { create } from "zustand";
 import { getWebApp, inTelegram } from "@/lib/telegram";
 import { useT } from "@/lib/i18n";
@@ -47,6 +47,37 @@ export function Field({ label, children, hint }: { label: string; children: Reac
   );
 }
 export const Input = (p: React.InputHTMLAttributes<HTMLInputElement>) => <input {...p} className={cx(field, p.className)} />;
+type NumberInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "value"> & {
+  value: number | string;
+  onChange: ChangeEventHandler<HTMLInputElement>;
+};
+export function NumberInput({ value, onChange, onFocus, onBlur, ...props }: NumberInputProps) {
+  const [focused, setFocused] = useState(false);
+  const [draft, setDraft] = useState(String(value));
+  const handleFocus: FocusEventHandler<HTMLInputElement> = (event) => {
+    setDraft(String(value));
+    setFocused(true);
+    onFocus?.(event);
+  };
+  const handleBlur: FocusEventHandler<HTMLInputElement> = (event) => {
+    setFocused(false);
+    onBlur?.(event);
+  };
+  return (
+    <input
+      {...props}
+      type="number"
+      value={focused ? draft : String(value)}
+      onFocus={handleFocus}
+      onBlur={handleBlur}
+      onChange={(event) => {
+        setDraft(event.target.value);
+        onChange(event);
+      }}
+      className={cx(field, props.className)}
+    />
+  );
+}
 export const Textarea = (p: React.TextareaHTMLAttributes<HTMLTextAreaElement>) => <textarea rows={3} {...p} className={cx(field, p.className)} />;
 export const Select = (p: React.SelectHTMLAttributes<HTMLSelectElement>) => <select {...p} className={cx(field, p.className)} />;
 

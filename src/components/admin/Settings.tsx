@@ -6,7 +6,7 @@ import { api } from "@/lib/api";
 import { errText, useT } from "@/lib/i18n";
 import { openExternal } from "@/lib/telegram";
 import { type Lang } from "@/locales";
-import { Button, Card, Check, ErrorBox, Field, Input, Select, Spinner, useToast } from "../ui";
+import { Button, Card, Check, ErrorBox, Field, Input, NumberInput, Select, Spinner, useToast } from "../ui";
 
 interface S {
   businessName: string;
@@ -81,7 +81,6 @@ export function Settings() {
 
   if (q.isLoading || !s) return <Spinner />;
   if (q.error) return <ErrorBox message={errText(q.error, t)} />;
-  const num = (k: keyof S) => (e: React.ChangeEvent<HTMLInputElement>) => setS({ ...s, [k]: Number(e.target.value) });
   const str = (k: keyof S) => (e: React.ChangeEvent<HTMLInputElement>) => setS({ ...s, [k]: e.target.value });
 
   return (
@@ -110,11 +109,11 @@ export function Settings() {
               {[15, 30, 60].map((n) => <option key={n} value={n}>{n}</option>)}
             </Select>
           </Field>
-          <Field label={t("adm.set.buffer")}><Input type="number" min={0} value={s.bufferMin} onChange={num("bufferMin")} /></Field>
-          <Field label={t("adm.set.minNotice")}><Input type="number" min={0} value={s.minNoticeMin} onChange={num("minNoticeMin")} /></Field>
-          <Field label={t("adm.set.maxAdvance")}><Input type="number" min={1} value={s.maxAdvanceDays} onChange={num("maxAdvanceDays")} /></Field>
-          <Field label={t("adm.set.cancelBefore")}><Input type="number" min={0} value={s.cancelBeforeHours} onChange={num("cancelBeforeHours")} /></Field>
-          <Field label={t("adm.set.maxActive")}><Input type="number" min={1} value={s.maxActiveBookings} onChange={num("maxActiveBookings")} /></Field>
+          <Field label={t("adm.set.buffer")}><NumberInput min={0} value={s.bufferMin} onChange={(e) => setS({ ...s, bufferMin: Number(e.target.value) })} /></Field>
+          <Field label={t("adm.set.minNotice")}><NumberInput min={0} value={s.minNoticeMin} onChange={(e) => setS({ ...s, minNoticeMin: Number(e.target.value) })} /></Field>
+          <Field label={t("adm.set.maxAdvance")}><NumberInput min={1} value={s.maxAdvanceDays} onChange={(e) => setS({ ...s, maxAdvanceDays: Number(e.target.value) })} /></Field>
+          <Field label={t("adm.set.cancelBefore")}><NumberInput min={0} value={s.cancelBeforeHours} onChange={(e) => setS({ ...s, cancelBeforeHours: Number(e.target.value) })} /></Field>
+          <Field label={t("adm.set.maxActive")}><NumberInput min={1} value={s.maxActiveBookings} onChange={(e) => setS({ ...s, maxActiveBookings: Number(e.target.value) })} /></Field>
         </div>
         <Field label={t("adm.set.confirmation")}>
           <Select value={s.confirmationMode} onChange={(e) => setS({ ...s, confirmationMode: e.target.value as "auto" | "manual" })}>
@@ -122,14 +121,14 @@ export function Settings() {
             <option value="manual">{t("adm.set.manual")}</option>
           </Select>
         </Field>
-        <Field label={t("adm.set.autocancel")}><Input type="number" min={0} value={s.pendingAutocancelMin} onChange={num("pendingAutocancelMin")} /></Field>
+        <Field label={t("adm.set.autocancel")}><NumberInput min={0} value={s.pendingAutocancelMin} onChange={(e) => setS({ ...s, pendingAutocancelMin: Number(e.target.value) })} /></Field>
       </Card>
 
       <Card className="space-y-2">
         <b>{t("adm.set.reminders")}</b>
         <Check label={t("adm.set.reminder24")} checked={s.reminder24hEnabled} onChange={(v) => setS({ ...s, reminder24hEnabled: v })} />
         <Check label={t("adm.set.reminder2")} checked={s.reminder2hEnabled} onChange={(v) => setS({ ...s, reminder2hEnabled: v })} />
-        <Field label={t("adm.set.digestHour")}><Input type="number" min={0} max={23} value={s.digestHour} onChange={num("digestHour")} /></Field>
+        <Field label={t("adm.set.digestHour")}><NumberInput min={0} max={23} value={s.digestHour} onChange={(e) => setS({ ...s, digestHour: Number(e.target.value) })} /></Field>
       </Card>
 
       <Card className="space-y-2">

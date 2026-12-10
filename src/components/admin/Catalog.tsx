@@ -6,7 +6,7 @@ import { api } from "@/lib/api";
 import { errText, fmtMoney, pick, useT } from "@/lib/i18n";
 import { confirmDialog } from "@/lib/telegram";
 import type { CatalogCategory, CatalogService } from "@/lib/types";
-import { Button, Card, Check, ErrorBox, Field, Input, Modal, Select, Spinner, Textarea, useToast } from "../ui";
+import { Button, Card, Check, ErrorBox, Field, Input, Modal, NumberInput, Select, Spinner, Textarea, useToast } from "../ui";
 import { useAdminCatalog, useSettings } from "./Bookings";
 
 type ServiceForm = Omit<Partial<CatalogService>, "price"> & { price?: string };
@@ -125,8 +125,8 @@ export function Catalog() {
               </Select>
             </Field>
             <div className="grid grid-cols-2 gap-2">
-              <Field label={t("adm.svc.duration")}><Input type="number" min={5} step={5} value={svc.durationMin ?? ""} onChange={(e) => setSvc({ ...svc, durationMin: Number(e.target.value) })} /></Field>
-              <Field label={`${t("adm.svc.price")}, ${currency}`}><Input type="number" min={0} step={1} placeholder="0" value={svc.price ?? ""} onChange={(e) => setSvc({ ...svc, price: e.target.value })} /></Field>
+              <Field label={t("adm.svc.duration")}><NumberInput min={5} step={5} value={svc.durationMin ?? ""} onChange={(e) => setSvc({ ...svc, durationMin: Number(e.target.value) })} /></Field>
+              <Field label={`${t("adm.svc.price")}, ${currency}`}><NumberInput min={0} step={1} placeholder="0" value={svc.price ?? ""} onChange={(e) => setSvc({ ...svc, price: e.target.value })} /></Field>
             </div>
             <Field label={t("adm.svc.description")}><Textarea value={svc.description ?? ""} onChange={(e) => setSvc({ ...svc, description: e.target.value })} /></Field>
             <Check label={t("adm.svc.active")} checked={svc.active ?? true} onChange={(v) => setSvc({ ...svc, active: v })} />
@@ -140,7 +140,7 @@ export function Catalog() {
           <div className="space-y-3">
             <Field label={t("adm.svc.name")}><Input value={cg.name ?? ""} onChange={(e) => setCg({ ...cg, name: e.target.value })} /></Field>
             <Field label={t("adm.svc.nameEn")}><Input value={cg.nameEn ?? ""} onChange={(e) => setCg({ ...cg, nameEn: e.target.value })} /></Field>
-            <Field label="#"><Input type="number" value={cg.sortOrder ?? 0} onChange={(e) => setCg({ ...cg, sortOrder: Number(e.target.value) })} /></Field>
+            <Field label="#"><NumberInput value={cg.sortOrder ?? 0} onChange={(e) => setCg({ ...cg, sortOrder: Number(e.target.value) })} /></Field>
             <Button className="w-full" disabled={!cg.name?.trim() || saveCg.isPending} onClick={() => saveCg.mutate(cg)}>{t("app.save")}</Button>
           </div>
         </Modal>

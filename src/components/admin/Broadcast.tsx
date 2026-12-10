@@ -6,7 +6,7 @@ import { api } from "@/lib/api";
 import { errText, useT } from "@/lib/i18n";
 import { confirmDialog } from "@/lib/telegram";
 import type { TKey } from "@/locales";
-import { Button, Card, Field, Input, Select, Textarea, useToast } from "../ui";
+import { Button, Card, Field, Input, NumberInput, Select, Textarea, useToast } from "../ui";
 import { useAdminCatalog } from "./Bookings";
 
 type SegType = "all" | "with_bookings" | "no_bookings" | "inactive" | "tag" | "master";
@@ -62,7 +62,7 @@ export function Broadcast() {
             {(["all", "with_bookings", "no_bookings", "inactive", "tag", "master"] as SegType[]).map((s) => <option key={s} value={s}>{t(`adm.bc.${s}` as TKey)}</option>)}
           </Select>
         </Field>
-        {type === "inactive" && <Field label={t("adm.bc.days")}><Input type="number" min={1} value={days} onChange={(e) => setDays(Number(e.target.value))} /></Field>}
+        {type === "inactive" && <Field label={t("adm.bc.days")}><NumberInput min={1} value={days} onChange={(e) => setDays(Number(e.target.value))} /></Field>}
         {type === "tag" && (
           <Field label={t("adm.cl.tag")}>
             <Select value={tag} onChange={(e) => setTag(e.target.value)}>
