@@ -64,6 +64,7 @@ export const ru = {
   "book.noSlots": "На эту дату нет свободного времени",
   "book.pickDate": "Дата",
   "book.pickTime": "Время",
+  "book.changeDate": "Изменить дату",
   "book.name": "Имя",
   "book.phone": "Телефон",
   "book.comment": "Комментарий (необязательно)",

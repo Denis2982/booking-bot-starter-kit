@@ -63,6 +63,7 @@ export const uk: Dict = {
   "book.noSlots": "На цю дату немає вільного часу",
   "book.pickDate": "Дата",
   "book.pickTime": "Час",
+  "book.changeDate": "Змінити дату",
   "book.name": "Ім'я",
   "book.phone": "Телефон",
   "book.comment": "Коментар (необов'язково)",

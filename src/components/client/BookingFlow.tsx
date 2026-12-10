@@ -22,6 +22,7 @@ export function BookingFlow({ catalog, me, onDoneNavigate }: { catalog: Catalog;
   const qc = useQueryClient();
   const toast = useToast((s) => s.show);
   const s = useBookingStore();
+  const setStep = useBookingStore((state) => state.setStep);
   const [calendarBookingId, setCalendarBookingId] = useState<number | null>(null);
   const { currency, timezone } = catalog.settings;
 
@@ -36,7 +37,7 @@ export function BookingFlow({ catalog, me, onDoneNavigate }: { catalog: Catalog;
   const selected = catalog.services.filter((x) => s.serviceIds.includes(x.id));
   const totalMin = selected.reduce((a, x) => a + x.durationMin, 0);
   const totalPrice = selected.reduce((a, x) => a + x.price, 0);
-  const eligible = catalog.masters.filter((m) => s.serviceIds.every((id) => m.serviceIds.includes(id)));
+  const eligible = s.serviceIds.length ? catalog.masters.filter((m) => s.serviceIds.every((id) => m.serviceIds.includes(id))) : [];
   const masterName = s.masterId ? (catalog.masters.find((m) => m.id === s.masterId)?.name ?? "") : t("book.any");
 
   const submit = useMutation({
@@ -63,12 +64,17 @@ export function BookingFlow({ catalog, me, onDoneNavigate }: { catalog: Catalog;
     },
   });
 
-  const stepTitle = { 1: t("step.services"), 2: t("step.master"), 3: t("step.datetime"), 4: t("step.details"), 5: t("book.doneTitle") }[s.step];
+  const flowStep = s.step === 4 && (!s.date || !s.slot) ? 3 : s.step;
+  const stepTitle = { 1: t("step.services"), 2: t("step.master"), 3: t("step.datetime"), 4: t("step.details"), 5: t("book.doneTitle") }[flowStep];
   const nameErr = s.name.trim().length === 0;
   const phoneErr = !phoneOk(s.phone);
 
+  useEffect(() => {
+    if (s.step === 4 && (!s.date || !s.slot)) setStep(3);
+  }, [s.date, s.slot, s.step, setStep]);
+
   /* ───── step 5: done ───── */
-  if (s.step === 5) {
+  if (flowStep === 5) {
     return (
       <div className="space-y-4 text-center">
         <div className="mt-6 text-5xl">{s.doneStatus === "pending" ? "⏳" : "✅"}</div>
@@ -88,14 +94,14 @@ export function BookingFlow({ catalog, me, onDoneNavigate }: { catalog: Catalog;
 
   return (
     <div className="space-y-4">
-      <BackButton visible={s.step > 1} onClick={() => s.setStep((s.step - 1) as 1 | 2 | 3)} />
+      <BackButton visible={flowStep > 1} onClick={() => setStep((flowStep - 1) as 1 | 2 | 3)} />
       <div className="flex items-baseline justify-between">
         <h2 className="text-lg font-semibold">{stepTitle}</h2>
-        <span className="whitespace-nowrap text-xs text-hint">{t("book.stepCounter", { step: s.step })}</span>
+        <span className="whitespace-nowrap text-xs text-hint">{t("book.stepCounter", { step: flowStep })}</span>
       </div>
 
       {/* ───── step 1: services ───── */}
-      {s.step === 1 && (
+      {flowStep === 1 && (
         <>
           {catalog.services.length === 0 && <p className="text-hint">{t("book.noServices")}</p>}
           {[...catalog.categories, { id: 0, name: "", nameEn: null, sortOrder: 0 }].map((cat) => {
@@ -126,12 +132,14 @@ export function BookingFlow({ catalog, me, onDoneNavigate }: { catalog: Catalog;
               {t("book.selected", { n: selected.length })} · {t("app.min", { n: totalMin })} · <b>{fmtMoney(totalPrice, currency, lang)}</b>
             </div>
           )}
-          <MainButton text={t("book.continue")} disabled={selected.length === 0} onClick={() => s.setStep(2)} />
+          <MainButton text={t("book.continue")} disabled={selected.length === 0} onClick={() => {
+            if (selected.length > 0) setStep(2);
+          }} />
         </>
       )}
 
       {/* ───── step 2: master ───── */}
-      {s.step === 2 && (
+      {flowStep === 2 && (
         <>
           <Card onClick={() => s.setMaster(null)} className={cx(s.masterId === null && "border-accent ring-1 ring-accent")}>
             <div className="font-medium">{t("book.any")}</div>
@@ -144,12 +152,14 @@ export function BookingFlow({ catalog, me, onDoneNavigate }: { catalog: Catalog;
             </Card>
           ))}
           {eligible.length === 0 && <ErrorBox message={t("err.SERVICE_UNAVAILABLE")} />}
-          <MainButton text={t("book.continue")} disabled={eligible.length === 0} onClick={() => s.setStep(3)} />
+          <MainButton text={t("book.continue")} disabled={eligible.length === 0} onClick={() => {
+            if (s.serviceIds.length > 0 && eligible.length > 0) setStep(3);
+          }} />
         </>
       )}
 
       {/* ───── step 3: date & time ───── */}
-      {s.step === 3 && (
+      {flowStep === 3 && (
         <>
           <DateSlotPicker
             serviceIds={s.serviceIds}
@@ -161,12 +171,14 @@ export function BookingFlow({ catalog, me, onDoneNavigate }: { catalog: Catalog;
             slot={s.slot?.start ?? null}
             onSlot={s.setSlot}
           />
-          <MainButton text={t("book.continue")} disabled={!s.slot} onClick={() => s.setStep(4)} />
+          <MainButton text={t("book.continue")} disabled={!s.date || !s.slot} onClick={() => {
+            if (s.date && s.slot) setStep(4);
+          }} />
         </>
       )}
 
       {/* ───── step 4: details ───── */}
-      {s.step === 4 && s.slot && (
+      {flowStep === 4 && s.date && s.slot && (
         <>
           <Card className="space-y-1 text-sm">
             <div>

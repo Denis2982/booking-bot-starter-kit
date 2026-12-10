@@ -25,6 +25,7 @@ export function DateSlotPicker({ serviceIds, masterId, excludeBookingId, tz, max
   const { t, lang } = useT();
   const today = todayIn(tz);
   const [month, setMonth] = useState((date ?? today).slice(0, 7));
+  const [showCalendar, setShowCalendar] = useState(!date);
   const base = { serviceIds: serviceIds.join(","), masterId, excludeBookingId };
 
   const days = useQuery({
@@ -43,7 +44,18 @@ export function DateSlotPicker({ serviceIds, masterId, excludeBookingId, tz, max
 
   return (
     <div className="space-y-4">
-      <div>
+      {date && !showCalendar && (
+        <div className="flex items-center justify-between gap-3 rounded-xl bg-card px-3 py-2">
+          <span className="text-sm font-medium">
+            {DateTime.fromISO(date, { zone: tz }).setLocale(lang).toFormat("d LLLL yyyy")}
+          </span>
+          <button className="shrink-0 text-sm text-accent" onClick={() => setShowCalendar(true)}>
+            {t("book.changeDate")}
+          </button>
+        </div>
+      )}
+
+      {(!date || showCalendar) && <div>
         <div className="mb-2 flex items-center justify-between">
           <button
             className="h-9 w-9 rounded-xl border border-line bg-card disabled:opacity-30"
@@ -79,7 +91,10 @@ export function DateSlotPicker({ serviceIds, masterId, excludeBookingId, tz, max
               <button
                 key={iso}
                 disabled={!ok}
-                onClick={() => onDate(iso)}
+                onClick={() => {
+                  onDate(iso);
+                  setShowCalendar(false);
+                }}
                 className={cx(
                   "aspect-square rounded-xl text-sm transition",
                   iso === date ? "bg-accent text-accent-fg" : ok ? "bg-card border border-line font-medium" : "text-hint/40",
@@ -92,7 +107,7 @@ export function DateSlotPicker({ serviceIds, masterId, excludeBookingId, tz, max
         </div>
         {days.isLoading && <Spinner />}
         {days.error && <ErrorBox message={errText(days.error, t)} onRetry={() => days.refetch()} />}
-      </div>
+      </div>}
 
       {date && (
         <div>

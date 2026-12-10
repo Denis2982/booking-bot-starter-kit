@@ -62,6 +62,7 @@ export const en: Dict = {
   "book.noSlots": "No free time on this date",
   "book.pickDate": "Date",
   "book.pickTime": "Time",
+  "book.changeDate": "Change date",
   "book.name": "Name",
   "book.phone": "Phone",
   "book.comment": "Comment (optional)",
