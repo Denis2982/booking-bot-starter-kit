@@ -6,10 +6,15 @@ import { api } from "@/lib/api";
 import { errText, fmtMoney, pick, useT } from "@/lib/i18n";
 import { confirmDialog } from "@/lib/telegram";
 import type { CatalogCategory, CatalogService } from "@/lib/types";
+import { translationLanguages, type Lang, type TKey } from "@/locales";
 import { Button, Card, Check, ErrorBox, Field, Input, Modal, NumberInput, Select, Spinner, Textarea, useToast } from "../ui";
 import { useAdminCatalog, useSettings } from "./Bookings";
 
 type ServiceForm = Omit<Partial<CatalogService>, "price"> & { price?: string };
+const nameFieldByLang = { ru: "nameRu", en: "nameEn", uk: "nameUk" } as const;
+const descriptionFieldByLang = { ru: "descriptionRu", en: "descriptionEn", uk: "descriptionUk" } as const;
+const nameLabelByLang: Record<Lang, TKey> = { ru: "adm.svc.nameRu", en: "adm.svc.nameEn", uk: "adm.svc.nameUk" };
+const descriptionLabelByLang: Record<Lang, TKey> = { ru: "adm.svc.descriptionRu", en: "adm.svc.descriptionEn", uk: "adm.svc.descriptionUk" };
 
 export function Catalog() {
   const { t, lang } = useT();
@@ -22,12 +27,30 @@ export function Catalog() {
   const refresh = () => qc.invalidateQueries({ queryKey: ["admin-catalog"] });
   const onError = (e: unknown) => toast(errText(e, t), "err");
   const currency = String(settings.data?.currency ?? "");
+  const primaryLanguage = settings.data?.defaultLanguage ?? "ru";
+  const activeLanguages = settings.data?.activeLanguages ?? ["ru", "en"];
+  const enabledTranslationLanguages = translationLanguages(activeLanguages, primaryLanguage);
+  const primaryLanguageHint = t("adm.svc.primaryLanguage", { language: t(`lang.${primaryLanguage}`) });
 
   const saveSvc = useMutation({
     mutationFn: (s: ServiceForm) =>
       api(s.id ? `admin/services/${s.id}` : "admin/services", {
         method: s.id ? "PUT" : "POST",
-        body: { categoryId: s.categoryId ?? null, name: s.name, nameEn: s.nameEn || null, description: s.description ?? "", descriptionEn: s.descriptionEn ?? "", descriptionUk: s.descriptionUk ?? "", durationMin: Number(s.durationMin), price: Number(s.price ?? 0), active: s.active ?? true, sortOrder: s.sortOrder ?? 0 },
+        body: {
+          categoryId: s.categoryId ?? null,
+          name: s.name,
+          nameRu: primaryLanguage === "ru" ? s.name || null : s.nameRu || null,
+          nameEn: primaryLanguage === "en" ? s.name || null : s.nameEn || null,
+          nameUk: primaryLanguage === "uk" ? s.name || null : s.nameUk || null,
+          description: s.description ?? "",
+          descriptionRu: primaryLanguage === "ru" ? s.description ?? "" : s.descriptionRu ?? "",
+          descriptionEn: primaryLanguage === "en" ? s.description ?? "" : s.descriptionEn ?? "",
+          descriptionUk: primaryLanguage === "uk" ? s.description ?? "" : s.descriptionUk ?? "",
+          durationMin: Number(s.durationMin),
+          price: Number(s.price ?? 0),
+          active: s.active ?? true,
+          sortOrder: s.sortOrder ?? 0,
+        },
       }),
     onSuccess: () => { setSvc(null); refresh(); },
     onError,
@@ -44,8 +67,11 @@ export function Catalog() {
         body: {
           categoryId: service.categoryId,
           name: service.name,
+          nameRu: service.nameRu,
           nameEn: service.nameEn,
+          nameUk: service.nameUk,
           description: service.description,
+          descriptionRu: service.descriptionRu,
           descriptionEn: service.descriptionEn,
           descriptionUk: service.descriptionUk,
           durationMin: service.durationMin,
@@ -58,7 +84,16 @@ export function Catalog() {
     onError,
   });
   const saveCg = useMutation({
-    mutationFn: (c: Partial<CatalogCategory>) => api(c.id ? `admin/categories/${c.id}` : "admin/categories", { method: c.id ? "PUT" : "POST", body: { name: c.name, nameEn: c.nameEn || null, sortOrder: c.sortOrder ?? 0 } }),
+    mutationFn: (c: Partial<CatalogCategory>) => api(c.id ? `admin/categories/${c.id}` : "admin/categories", {
+      method: c.id ? "PUT" : "POST",
+      body: {
+        name: c.name,
+        nameRu: primaryLanguage === "ru" ? c.name || null : c.nameRu || null,
+        nameEn: primaryLanguage === "en" ? c.name || null : c.nameEn || null,
+        nameUk: primaryLanguage === "uk" ? c.name || null : c.nameUk || null,
+        sortOrder: c.sortOrder ?? 0,
+      },
+    }),
     onSuccess: () => { setCg(null); refresh(); },
     onError,
   });
@@ -118,21 +153,26 @@ export function Catalog() {
       {svc && (
         <Modal title={svc.id ? t("app.edit") : t("adm.svc.new")} onClose={() => setSvc(null)}>
           <div className="space-y-3">
-            <Field label={t("adm.svc.name")}><Input value={svc.name ?? ""} onChange={(e) => setSvc({ ...svc, name: e.target.value })} /></Field>
-            <Field label={t("adm.svc.nameEn")}><Input value={svc.nameEn ?? ""} onChange={(e) => setSvc({ ...svc, nameEn: e.target.value })} /></Field>
+            <Field label={t("adm.svc.name")} hint={primaryLanguageHint}><Input value={svc.name ?? ""} onChange={(e) => setSvc({ ...svc, name: e.target.value })} /></Field>
+            {enabledTranslationLanguages.map((language) => {
+              const field = nameFieldByLang[language];
+              return <Field key={language} label={t(nameLabelByLang[language])}><Input value={svc[field] ?? ""} onChange={(e) => setSvc({ ...svc, [field]: e.target.value })} /></Field>;
+            })}
             <Field label={t("adm.svc.category")}>
               <Select value={svc.categoryId ?? ""} onChange={(e) => setSvc({ ...svc, categoryId: e.target.value ? Number(e.target.value) : null })}>
                 <option value="">{t("adm.svc.noCategory")}</option>
-                {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                {categories.map((c) => <option key={c.id} value={c.id}>{pick(c, lang)}</option>)}
               </Select>
             </Field>
             <div className="grid grid-cols-2 gap-2">
               <Field label={t("adm.svc.duration")}><NumberInput min={5} step={5} value={svc.durationMin ?? ""} onChange={(e) => setSvc({ ...svc, durationMin: Number(e.target.value) })} /></Field>
               <Field label={`${t("adm.svc.price")}, ${currency}`}><NumberInput min={0} step={1} placeholder="0" value={svc.price ?? ""} onChange={(e) => setSvc({ ...svc, price: e.target.value })} /></Field>
             </div>
-            <Field label={t("adm.svc.description")}><Textarea maxLength={1000} value={svc.description ?? ""} onChange={(e) => setSvc({ ...svc, description: e.target.value })} /></Field>
-            <Field label={t("adm.svc.descriptionEn")}><Textarea maxLength={1000} value={svc.descriptionEn ?? ""} onChange={(e) => setSvc({ ...svc, descriptionEn: e.target.value })} /></Field>
-            <Field label={t("adm.svc.descriptionUk")}><Textarea maxLength={1000} value={svc.descriptionUk ?? ""} onChange={(e) => setSvc({ ...svc, descriptionUk: e.target.value })} /></Field>
+            <Field label={t("adm.svc.description")} hint={primaryLanguageHint}><Textarea maxLength={1000} value={svc.description ?? ""} onChange={(e) => setSvc({ ...svc, description: e.target.value })} /></Field>
+            {enabledTranslationLanguages.map((language) => {
+              const field = descriptionFieldByLang[language];
+              return <Field key={language} label={t(descriptionLabelByLang[language])}><Textarea maxLength={1000} value={svc[field] ?? ""} onChange={(e) => setSvc({ ...svc, [field]: e.target.value })} /></Field>;
+            })}
             <Check label={t("adm.svc.active")} checked={svc.active ?? true} onChange={(v) => setSvc({ ...svc, active: v })} />
             <Button className="w-full" disabled={!svc.name?.trim() || !svc.durationMin || !validPrice || saveSvc.isPending} onClick={() => saveSvc.mutate(svc)}>{t("app.save")}</Button>
           </div>
@@ -142,8 +182,11 @@ export function Catalog() {
       {cg && (
         <Modal title={cg.id ? t("app.edit") : t("adm.svc.newCategory")} onClose={() => setCg(null)}>
           <div className="space-y-3">
-            <Field label={t("adm.svc.name")}><Input value={cg.name ?? ""} onChange={(e) => setCg({ ...cg, name: e.target.value })} /></Field>
-            <Field label={t("adm.svc.nameEn")}><Input value={cg.nameEn ?? ""} onChange={(e) => setCg({ ...cg, nameEn: e.target.value })} /></Field>
+            <Field label={t("adm.svc.name")} hint={primaryLanguageHint}><Input value={cg.name ?? ""} onChange={(e) => setCg({ ...cg, name: e.target.value })} /></Field>
+            {enabledTranslationLanguages.map((language) => {
+              const field = nameFieldByLang[language];
+              return <Field key={language} label={t(nameLabelByLang[language])}><Input value={cg[field] ?? ""} onChange={(e) => setCg({ ...cg, [field]: e.target.value })} /></Field>;
+            })}
             <Field label={t("adm.svc.sortOrder")}><NumberInput value={cg.sortOrder ?? 0} onChange={(e) => setCg({ ...cg, sortOrder: Number(e.target.value) })} /></Field>
             <Button className="w-full" disabled={!cg.name?.trim() || saveCg.isPending} onClick={() => saveCg.mutate(cg)}>{t("app.save")}</Button>
           </div>

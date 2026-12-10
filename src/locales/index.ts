@@ -22,6 +22,10 @@ export function isActiveLang(v: unknown, activeLanguages: readonly Lang[]): v is
   return isLang(v) && activeLanguages.includes(v);
 }
 
+export function translationLanguages(activeLanguages: readonly Lang[], primaryLanguage: Lang): Lang[] {
+  return activeLanguages.filter((language) => language !== primaryLanguage);
+}
+
 export function parseActiveLanguages(value: string): Lang[] {
   const parsed = value.split(",").map((language) => language.trim());
   if (

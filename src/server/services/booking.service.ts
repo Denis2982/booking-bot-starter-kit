@@ -26,7 +26,7 @@ export interface BookingDto {
   totalDurationMin: number;
   source: string;
   cancelledBy: string | null;
-  items: { serviceId: number | null; name: string; nameEn: string | null; durationMin: number; price: number }[];
+  items: { serviceId: number | null; name: string; nameRu: string | null; nameEn: string | null; nameUk: string | null; durationMin: number; price: number }[];
   /** last moment a client may cancel/reschedule (ISO) */
   cancelDeadline: string;
 }
@@ -124,7 +124,9 @@ export async function createBooking(input: CreateBookingInput, now: Date = new D
               bookingId: b.id,
               serviceId: s.id,
               name: s.name,
+              nameRu: s.nameRu,
               nameEn: s.nameEn,
+              nameUk: s.nameUk,
               durationMin: s.durationMin,
               price: s.price,
             })),
@@ -339,7 +341,7 @@ async function toDtos(ex: Executor, rows: BookingRow[], cancelBeforeHours: numbe
     cancelledBy: r.cancelledBy,
     items: items
       .filter((i) => i.bookingId === r.id)
-      .map((i) => ({ serviceId: i.serviceId, name: i.name, nameEn: i.nameEn, durationMin: i.durationMin, price: i.price })),
+      .map((i) => ({ serviceId: i.serviceId, name: i.name, nameRu: i.nameRu, nameEn: i.nameEn, nameUk: i.nameUk, durationMin: i.durationMin, price: i.price })),
     cancelDeadline: new Date(r.startAt.getTime() - cancelBeforeHours * 3_600_000).toISOString(),
   }));
 }

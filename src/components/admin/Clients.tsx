@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { api, qs } from "@/lib/api";
-import { errText, fmtMoney, useT } from "@/lib/i18n";
+import { errText, fmtMoney, pick, useT } from "@/lib/i18n";
 import { openExternal } from "@/lib/telegram";
 import type { BookingDto } from "@/lib/types";
 import { Button, Card, Check, ErrorBox, Field, Input, Modal, Spinner, StatusChip, Textarea, useToast } from "../ui";
@@ -138,7 +138,7 @@ function ClientModal({ id, tz, currency, onClose }: { id: number; tz: string; cu
               <div key={b.id} className="flex items-center justify-between gap-2 rounded-xl bg-card p-2.5 text-sm">
                 <div className="min-w-0">
                   <div>{fmtDateTime(b.startAt, tz, lang)}</div>
-                  <div className="truncate text-xs text-hint">{b.items.map((i) => i.name).join(", ")} · {b.masterName} · {fmtMoney(b.totalPrice, currency, lang)}</div>
+                  <div className="truncate text-xs text-hint">{b.items.map((i) => pick(i, lang)).join(", ")} · {b.masterName} · {fmtMoney(b.totalPrice, currency, lang)}</div>
                 </div>
                 <StatusChip status={b.status} />
               </div>

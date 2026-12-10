@@ -183,7 +183,7 @@ export function formatWhen(date: Date, tz: string, lang: Lang): string {
 
 type ItemRow = typeof bookingItems.$inferSelect;
 export const serviceNames = (items: ItemRow[], lang: Lang) =>
-  items.map((i) => (lang === "en" && i.nameEn ? i.nameEn : i.name)).join(", ");
+  items.map((i) => (lang === "ru" ? i.nameRu : lang === "en" ? i.nameEn : i.nameUk)?.trim() || i.name).join(", ");
 
 interface BookingView {
   b: typeof bookings.$inferSelect;

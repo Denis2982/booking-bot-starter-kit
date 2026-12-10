@@ -62,7 +62,7 @@ export function getBot(): Bot {
     const lines = list
       .reverse()
       .slice(0, 10)
-      .map((x) => `• ${formatWhen(new Date(x.startAt), settings.timezone, lang)} — ${esc(x.items.map((i) => (lang === "en" && i.nameEn ? i.nameEn : i.name)).join(", "))} (${esc(x.masterName)}) · ${t(lang, `status.${x.status}` as "status.pending")}`);
+      .map((x) => `• ${formatWhen(new Date(x.startAt), settings.timezone, lang)} — ${esc(x.items.map((i) => (lang === "ru" ? i.nameRu : lang === "en" ? i.nameEn : i.nameUk)?.trim() || i.name).join(", "))} (${esc(x.masterName)}) · ${t(lang, `status.${x.status}` as "status.pending")}`);
     await ctx.reply(`${t(lang, "bot.upcoming")}\n${lines.join("\n")}`, {
       parse_mode: "HTML",
       reply_markup: new InlineKeyboard().webApp(t(lang, "bot.my"), appUrl()),

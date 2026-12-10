@@ -107,7 +107,7 @@ Secrets live **only** in `.env` (git-ignored and docker-ignored).
 ### Languages
 Russian, English, and Ukrainian locales are included. `ACTIVE_LANGUAGES` is a comma-separated list of unique language codes from `ru,en,uk`; an empty or invalid value prevents startup. Configure it in the deployment environment (for example, Vercel Environment Variables), not in the admin panel. The business default language must be enabled. A new user receives their Telegram language if it is supported and enabled; otherwise, the business default is used. A user's later manual selection is saved in their profile.
 
-Service and category names appear as entered by the business owner; service names also have a separate English `nameEn` field. Service descriptions can be entered in the primary language and optionally translated into English and Ukrainian. If a translation is missing, clients see the primary description. The Ukrainian locale also translates system UI, bot messages, notifications, Excel headers, and calendar event text.
+Service and category names, as well as service descriptions, can be translated into languages in `ACTIVE_LANGUAGES`. The business default language is used for the primary value; translation fields are shown only for enabled languages. If a translation is missing, clients see the primary value. The Ukrainian locale also translates system UI, bot messages, notifications, Excel headers, and calendar event text.
 
 ---
 

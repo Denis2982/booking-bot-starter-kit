@@ -7,6 +7,7 @@ import { api, qs } from "@/lib/api";
 import { errText, fmtDate, fmtMoney, fmtTime, pick, todayIn, useT } from "@/lib/i18n";
 import { confirmDialog, haptic, openExternal } from "@/lib/telegram";
 import type { BookingDto, Catalog } from "@/lib/types";
+import type { Lang } from "@/locales";
 import { Button, Card, Check, ErrorBox, Field, Input, Modal, Select, Spinner, StatusChip, Textarea, useToast } from "../ui";
 
 type Action = "confirm" | "decline" | "cancel" | "complete" | "no_show";
@@ -16,7 +17,7 @@ interface AdminCatalog {
   masters: { id: number; name: string; active: boolean; serviceIds: number[] }[];
 }
 export const useAdminCatalog = () => useQuery({ queryKey: ["admin-catalog"], queryFn: () => api<AdminCatalog & { categories: Catalog["categories"] }>("admin/catalog") });
-export const useSettings = () => useQuery({ queryKey: ["admin-settings"], queryFn: () => api<{ timezone: string; currency: string; businessName: string } & Record<string, unknown>>("admin/settings") });
+export const useSettings = () => useQuery({ queryKey: ["admin-settings"], queryFn: () => api<{ timezone: string; currency: string; businessName: string; defaultLanguage: Lang; activeLanguages: Lang[] }>("admin/settings") });
 
 /** One booking with the actions allowed for the role. Used by the admin list and the master panel. */
 export function BookingCard({ b, base, tz, currency }: { b: BookingDto; base: "admin" | "master"; tz: string; currency: string }) {

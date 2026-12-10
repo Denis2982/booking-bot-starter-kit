@@ -8,15 +8,20 @@ import { AppError, isUniqueViolation } from "@/server/errors";
 
 export const categorySchema = z.object({
   name: z.string().trim().min(1).max(100),
+  nameRu: z.string().trim().max(100).nullish().transform((v) => v || null),
   nameEn: z.string().trim().max(100).nullish().transform((v) => v || null),
+  nameUk: z.string().trim().max(100).nullish().transform((v) => v || null),
   sortOrder: z.number().int().default(0),
 });
 
 export const serviceSchema = z.object({
   categoryId: z.number().int().nullish().transform((v) => v ?? null),
   name: z.string().trim().min(1).max(120),
+  nameRu: z.string().trim().max(120).nullish().transform((v) => v || null),
   nameEn: z.string().trim().max(120).nullish().transform((v) => v || null),
+  nameUk: z.string().trim().max(120).nullish().transform((v) => v || null),
   description: z.string().trim().max(1000).default(""),
+  descriptionRu: z.string().trim().max(1000).default(""),
   descriptionEn: z.string().trim().max(1000).default(""),
   descriptionUk: z.string().trim().max(1000).default(""),
   durationMin: z.number().int().min(5).max(24 * 60),

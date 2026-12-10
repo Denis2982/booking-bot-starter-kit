@@ -65,12 +65,24 @@ describe("authentication", () => {
   });
 });
 
-describe("service descriptions", () => {
-  it("saves all descriptions and includes them in the client catalog", async () => {
+describe("localized catalog data", () => {
+  it("saves localized service and category fields and returns them in the client catalog", async () => {
+    const category = await call(admin, "POST", "categories", `tma ${init(900)}`, {
+      name: "Основная категория",
+      nameRu: "Категорія RU",
+      nameEn: "Category EN",
+      nameUk: "Категорія UK",
+    });
+    expect(category.status).toBe(200);
+
     const created = await call(admin, "POST", "services", `tma ${init(900)}`, {
+      categoryId: category.json.data.id,
       name: "Localized service",
+      nameRu: "Назва RU",
       nameEn: "Localized service",
+      nameUk: "Назва UK",
       description: "Основное описание",
+      descriptionRu: "Опис RU",
       descriptionEn: "English description",
       descriptionUk: "Український опис",
       durationMin: 30,
@@ -81,8 +93,14 @@ describe("service descriptions", () => {
 
     const catalog = await call(client, "GET", "catalog", `tma ${init(901)}`);
     const service = catalog.json.data.services.find((item: { id: number }) => item.id === created.json.data.id);
+    const listedCategory = catalog.json.data.categories.find((item: { id: number }) => item.id === category.json.data.id);
+    expect(listedCategory).toMatchObject({ nameRu: "Категорія RU", nameEn: "Category EN", nameUk: "Категорія UK" });
     expect(service).toMatchObject({
+      nameRu: "Назва RU",
+      nameEn: "Localized service",
+      nameUk: "Назва UK",
       description: "Основное описание",
+      descriptionRu: "Опис RU",
       descriptionEn: "English description",
       descriptionUk: "Український опис",
     });

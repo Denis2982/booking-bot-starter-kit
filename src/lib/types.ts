@@ -5,8 +5,11 @@ export interface CatalogService {
   id: number;
   categoryId: number | null;
   name: string;
+  nameRu: string | null;
   nameEn: string | null;
+  nameUk: string | null;
   description: string;
+  descriptionRu: string;
   descriptionEn: string;
   descriptionUk: string;
   durationMin: number;
@@ -17,7 +20,9 @@ export interface CatalogService {
 export interface CatalogCategory {
   id: number;
   name: string;
+  nameRu: string | null;
   nameEn: string | null;
+  nameUk: string | null;
   sortOrder: number;
 }
 export interface CatalogMaster {

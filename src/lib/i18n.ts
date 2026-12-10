@@ -29,8 +29,11 @@ export const fmtDate = (iso: string, tz: string, lang: Lang) => DateTime.fromISO
 export const fmtTime = (iso: string, tz: string) => DateTime.fromISO(iso, { zone: tz }).toFormat("HH:mm");
 export const fmtMoney = (n: number, currency: string, lang: Lang) => `${n.toLocaleString(lang)} ${currency}`;
 export const todayIn = (tz: string) => DateTime.now().setZone(tz).toISODate()!;
-export const pick = (o: { name: string; nameEn?: string | null }, lang: Lang) => (lang === "en" && o.nameEn ? o.nameEn : o.name);
-export const pickDescription = (o: { description: string; descriptionEn?: string | null; descriptionUk?: string | null }, lang: Lang) => {
-  const localized = lang === "en" ? o.descriptionEn : lang === "uk" ? o.descriptionUk : null;
+export const pick = (o: { name: string; nameRu?: string | null; nameEn?: string | null; nameUk?: string | null }, lang: Lang) => {
+  const localized = lang === "ru" ? o.nameRu : lang === "en" ? o.nameEn : o.nameUk;
+  return localized?.trim() || o.name;
+};
+export const pickDescription = (o: { description: string; descriptionRu?: string | null; descriptionEn?: string | null; descriptionUk?: string | null }, lang: Lang) => {
+  const localized = lang === "ru" ? o.descriptionRu : lang === "en" ? o.descriptionEn : o.descriptionUk;
   return localized?.trim() || o.description;
 };

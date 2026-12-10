@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { fmtDateTime, fmtMoney, pickDescription } from "@/lib/i18n";
+import { fmtDateTime, fmtMoney, pick, pickDescription } from "@/lib/i18n";
 import { adminRu } from "@/locales/admin";
 import { ru } from "@/locales/ru";
-import { activeDefaultLanguage, isLang, langFromTelegram, parseActiveLanguages, t, type TKey } from "@/locales";
+import { activeDefaultLanguage, isLang, langFromTelegram, parseActiveLanguages, t, translationLanguages, type TKey } from "@/locales";
 
 describe("active languages", () => {
   it("parses a unique, non-empty list of supported languages", () => {
@@ -23,6 +23,12 @@ describe("active languages", () => {
     expect(isLang("be")).toBe(false);
   });
 
+  it("only requests translations for active languages other than the business default", () => {
+    expect(translationLanguages(["ru", "en"], "ru")).toEqual(["en"]);
+    expect(translationLanguages(["uk", "en"], "uk")).toEqual(["en"]);
+    expect(translationLanguages(["ru", "en", "uk"], "ru")).toEqual(["en", "uk"]);
+  });
+
   it("has Ukrainian text for every base and admin translation key", () => {
     for (const key of [...Object.keys(ru), ...Object.keys(adminRu)]) {
       expect(t("uk", key as TKey)).not.toBe(key);
@@ -38,10 +44,22 @@ describe("Ukrainian formatting", () => {
 });
 
 describe("localized service descriptions", () => {
-  const service = { description: "Основной текст", descriptionEn: "English text", descriptionUk: "" };
+  const service = {
+    name: "Primary name",
+    nameRu: "Название",
+    nameEn: "English name",
+    nameUk: "Українська назва",
+    description: "Основной текст",
+    descriptionRu: "Опис російською",
+    descriptionEn: "English text",
+    descriptionUk: "",
+  };
 
-  it("uses the selected translation and falls back to the primary description", () => {
-    expect(pickDescription(service, "ru")).toBe("Основной текст");
+  it("selects names and descriptions by language, falling back to the primary value", () => {
+    expect(pick(service, "ru")).toBe("Название");
+    expect(pick(service, "en")).toBe("English name");
+    expect(pick(service, "uk")).toBe("Українська назва");
+    expect(pickDescription(service, "ru")).toBe("Опис російською");
     expect(pickDescription(service, "en")).toBe("English text");
     expect(pickDescription(service, "uk")).toBe("Основной текст");
   });

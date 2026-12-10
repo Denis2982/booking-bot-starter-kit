@@ -92,7 +92,9 @@ export const masters = pgTable("masters", {
 export const categories = pgTable("categories", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
+  nameRu: text("name_ru"),
   nameEn: text("name_en"),
+  nameUk: text("name_uk"),
   sortOrder: integer("sort_order").notNull().default(0),
 });
 
@@ -102,8 +104,11 @@ export const services = pgTable(
     id: serial("id").primaryKey(),
     categoryId: integer("category_id").references(() => categories.id, { onDelete: "set null" }),
     name: text("name").notNull(),
+    nameRu: text("name_ru"),
     nameEn: text("name_en"),
+    nameUk: text("name_uk"),
     description: text("description").notNull().default(""),
+    descriptionRu: text("description_ru").notNull().default(""),
     descriptionEn: text("description_en").notNull().default(""),
     descriptionUk: text("description_uk").notNull().default(""),
     durationMin: integer("duration_min").notNull(),
@@ -210,7 +215,9 @@ export const bookingItems = pgTable(
     bookingId: integer("booking_id").notNull().references(() => bookings.id, { onDelete: "cascade" }),
     serviceId: integer("service_id").references(() => services.id, { onDelete: "set null" }),
     name: text("name").notNull(),
+    nameRu: text("name_ru"),
     nameEn: text("name_en"),
+    nameUk: text("name_uk"),
     durationMin: integer("duration_min").notNull(),
     price: integer("price").notNull(),
   },

@@ -38,7 +38,7 @@ export async function bookingsWorkbook(filters: BookingFilters, lang: Lang): Pro
         b.masterName,
         b.clientName,
         b.clientPhone,
-        b.items.map((i) => (lang === "en" && i.nameEn ? i.nameEn : i.name)).join(", "),
+        b.items.map((i) => (lang === "ru" ? i.nameRu : lang === "en" ? i.nameEn : i.nameUk)?.trim() || i.name).join(", "),
         b.totalDurationMin,
         b.totalPrice,
         tt(`status.${b.status}` as TKey),
