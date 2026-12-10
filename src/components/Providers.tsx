@@ -1,7 +1,7 @@
 "use client";
 
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import { api, isDevMode, setDevMode } from "@/lib/api";
 import { useAppStore } from "@/lib/store";
 import { getWebApp, inTelegram } from "@/lib/telegram";
@@ -19,6 +19,7 @@ function applyTheme() {
   const dark = tg?.initData ? tg.colorScheme === "dark" : window.matchMedia?.("(prefers-color-scheme: dark)").matches;
   const root = document.documentElement;
   root.classList.toggle("dark", !!dark);
+  root.classList.toggle("light", !dark);
   const tp = tg?.themeParams;
   if (tp?.button_color && tg?.initData) {
     root.style.setProperty("--accent", tp.button_color);
@@ -29,9 +30,9 @@ function applyTheme() {
 function Boot({ children, activeLanguages }: { children: ReactNode; activeLanguages: readonly Lang[] }) {
   const setLang = useAppStore((s) => s.setLang);
   const { t, lang } = useT();
-  const [ready] = useState<boolean>(() => inTelegram() || isDevMode());
+  const [access, setAccess] = useState<"checking" | "ready" | "unsupported">("checking");
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const tg = getWebApp();
     tg?.ready();
     tg?.expand();
@@ -39,6 +40,9 @@ function Boot({ children, activeLanguages }: { children: ReactNode; activeLangua
     tg?.onEvent("themeChanged", applyTheme);
     const code = tg?.initDataUnsafe.user?.language_code ?? navigator.language;
     setLang(langFromTelegram(code, activeLanguages[0], activeLanguages));
+    // Keep the server-rendered app shell in place while checking Telegram access to avoid a second loading screen.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setAccess(inTelegram() || isDevMode() ? "ready" : "unsupported");
     return () => tg?.offEvent("themeChanged", applyTheme);
   }, [activeLanguages, setLang]);
 
@@ -46,13 +50,13 @@ function Boot({ children, activeLanguages }: { children: ReactNode; activeLangua
     document.documentElement.lang = lang;
   }, [lang]);
 
-  const me = useQuery({ queryKey: ["me"], queryFn: () => api<MeData>("client/me"), enabled: ready === true });
+  const me = useQuery({ queryKey: ["me"], queryFn: () => api<MeData>("client/me"), enabled: access === "ready" });
   useEffect(() => {
     const l = me.data?.profile.language;
     if (isActiveLang(l, activeLanguages)) setLang(l);
   }, [activeLanguages, me.data, setLang]);
 
-  if (!ready) return <div className="grid min-h-screen place-items-center p-6 text-center text-hint">{t("app.openInTelegram")}</div>;
+  if (access === "unsupported") return <div className="grid min-h-screen place-items-center p-6 text-center text-hint">{t("app.openInTelegram")}</div>;
   return <>{children}</>;
 }
 
