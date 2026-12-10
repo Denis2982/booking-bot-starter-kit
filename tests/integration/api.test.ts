@@ -228,3 +228,30 @@ describe("cron endpoint", () => {
     expect((await post({ "x-cron-secret": "test-cron-secret-0123456789" })).status).toBe(200);
   });
 });
+
+describe("archived services", () => {
+  it("keeps used services archived and allows restoring them", async () => {
+    const adminAuth = `tma ${init(900)}`;
+    const service = fx.services[0];
+    const archived = await call(admin, "DELETE", `services/${service.id}`, adminAuth);
+    expect(archived.status).toBe(200);
+    expect(archived.json.data.result).toBe("deactivated");
+
+    const catalog = await call(admin, "GET", "catalog", adminAuth);
+    expect(catalog.json.data.services.find((item: { id: number }) => item.id === service.id).active).toBe(false);
+
+    const restored = await call(admin, "PUT", `services/${service.id}`, adminAuth, {
+      categoryId: service.categoryId,
+      name: service.name,
+      nameEn: service.nameEn,
+      description: service.description,
+      durationMin: service.durationMin,
+      price: service.price,
+      active: true,
+      sortOrder: service.sortOrder,
+    });
+    expect(restored.status).toBe(200);
+    const restoredCatalog = await call(admin, "GET", "catalog", adminAuth);
+    expect(restoredCatalog.json.data.services.find((item: { id: number }) => item.id === service.id).active).toBe(true);
+  });
+});

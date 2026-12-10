@@ -63,7 +63,10 @@ export const adminRu = {
   "adm.svc.active": "Активна",
   "adm.svc.categories": "Категории",
   "adm.svc.newCategory": "Новая категория",
-  "adm.svc.deactivated": "Услуга есть в истории записей — она скрыта, но не удалена.",
+  "adm.svc.archived": "В архиве",
+  "adm.svc.deactivated": "Услуга перемещена в архив. Клиенты не увидят её при записи, история сохранена.",
+  "adm.svc.restore": "Восстановить",
+  "adm.svc.restored": "Услуга восстановлена и снова доступна для записи.",
   "adm.svc.deleteConfirm": "Удалить?",
 
   // masters
@@ -280,7 +283,10 @@ export const adminEn: Record<keyof typeof adminRu, string> = {
   "adm.svc.active": "Active",
   "adm.svc.categories": "Categories",
   "adm.svc.newCategory": "New category",
-  "adm.svc.deactivated": "The service is used in booking history — it was hidden, not deleted.",
+  "adm.svc.archived": "Archived",
+  "adm.svc.deactivated": "Service moved to the archive. Clients can no longer book it; booking history is preserved.",
+  "adm.svc.restore": "Restore",
+  "adm.svc.restored": "Service restored and available for booking again.",
   "adm.svc.deleteConfirm": "Delete?",
 
   "adm.m.title": "Masters",

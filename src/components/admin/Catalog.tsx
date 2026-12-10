@@ -37,6 +37,24 @@ export function Catalog() {
     onSuccess: (r) => { if (r.result === "deactivated") toast(t("adm.svc.deactivated")); refresh(); },
     onError,
   });
+  const restoreSvc = useMutation({
+    mutationFn: (service: CatalogService) =>
+      api(`admin/services/${service.id}`, {
+        method: "PUT",
+        body: {
+          categoryId: service.categoryId,
+          name: service.name,
+          nameEn: service.nameEn,
+          description: service.description,
+          durationMin: service.durationMin,
+          price: service.price,
+          active: true,
+          sortOrder: service.sortOrder,
+        },
+      }),
+    onSuccess: () => { toast(t("adm.svc.restored")); refresh(); },
+    onError,
+  });
   const saveCg = useMutation({
     mutationFn: (c: Partial<CatalogCategory>) => api(c.id ? `admin/categories/${c.id}` : "admin/categories", { method: c.id ? "PUT" : "POST", body: { name: c.name, nameEn: c.nameEn || null, sortOrder: c.sortOrder ?? 0 } }),
     onSuccess: () => { setCg(null); refresh(); },
@@ -72,9 +90,12 @@ export function Catalog() {
 
       <div className="grid gap-3 md:grid-cols-2">
         {services.map((s) => (
-          <Card key={s.id} className={`space-y-1 ${s.active ? "" : "opacity-60"}`}>
+          <Card key={s.id} className={`space-y-1 ${s.active ? "" : "border-dashed border-hint/50"}`}>
             <div className="flex items-start justify-between gap-2">
-              <b>{pick(s, lang)}</b>
+              <div className="flex min-w-0 items-center gap-2">
+                <b className="truncate">{pick(s, lang)}</b>
+                {!s.active && <span className="shrink-0 rounded-full bg-line px-2 py-0.5 text-xs text-hint">{t("adm.svc.archived")}</span>}
+              </div>
               <span className="whitespace-nowrap text-sm">{fmtMoney(s.price, currency, lang)}</span>
             </div>
             <div className="text-xs text-hint">
@@ -82,7 +103,11 @@ export function Catalog() {
             </div>
             <div className="flex gap-2 pt-1">
               <Button size="sm" variant="secondary" onClick={() => setSvc({ ...s, price: String(s.price) })}>{t("app.edit")}</Button>
-              <Button size="sm" variant="ghost" className="!text-danger" onClick={async () => (await confirmDialog(t("adm.svc.deleteConfirm"))) && delSvc.mutate(s.id)}>{t("app.delete")}</Button>
+              {s.active ? (
+                <Button size="sm" variant="ghost" className="!text-danger" disabled={delSvc.isPending} onClick={async () => (await confirmDialog(t("adm.svc.deleteConfirm"))) && delSvc.mutate(s.id)}>{t("app.delete")}</Button>
+              ) : (
+                <Button size="sm" variant="secondary" disabled={restoreSvc.isPending} onClick={() => restoreSvc.mutate(s)}>{t("adm.svc.restore")}</Button>
+              )}
             </div>
           </Card>
         ))}
