@@ -119,6 +119,15 @@ describe("booking via API", () => {
       phone: "+79991112233",
     });
     expect(booking.status).toBe(200);
+    expect(booking.json.data.status).toBe("confirmed");
+
+    const { db } = await import("@/db");
+    const { sql } = await import("drizzle-orm");
+    await db.execute(sql`update bookings set status = 'completed' where id = ${booking.json.data.id}`);
+    const clients = await call(admin, "GET", "clients?q=U590", `tma ${init(900)}`);
+    expect(clients.status).toBe(200);
+    const listedClient = clients.json.data.find((row: { telegramId: number }) => row.telegramId === 590);
+    expect(listedClient).toMatchObject({ visits: 1, total: 1, spent: 1000, lastVisit: new Date(start).toISOString() });
 
     const links = await call(client, "GET", `bookings/${booking.json.data.id}/calendar-links`, owner);
     expect(links.status).toBe(200);

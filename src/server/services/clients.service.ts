@@ -34,6 +34,7 @@ export async function listClients(f: { q?: string; tag?: string; blacklisted?: b
     f.tag ? sql`${f.tag} = any(${users.tags})` : undefined,
     f.blacklisted !== undefined ? eq(users.blacklisted, f.blacklisted) : undefined,
   );
+  const userId = sql.raw('"users"."id"');
   const rows = await db
     .select({
       id: users.id,
@@ -48,11 +49,17 @@ export async function listClients(f: { q?: string; tag?: string; blacklisted?: b
       botBlocked: users.botBlocked,
       language: users.language,
       createdAt: users.createdAt,
-      visits: stat(sql<number>`(select count(*)::int from bookings b where b.client_id = ${users.id} and b.status = 'completed')`),
-      noShows: stat(sql<number>`(select count(*)::int from bookings b where b.client_id = ${users.id} and b.status = 'no_show')`),
-      total: stat(sql<number>`(select count(*)::int from bookings b where b.client_id = ${users.id})`),
-      spent: stat(sql<number>`(select coalesce(sum(b.total_price), 0)::int from bookings b where b.client_id = ${users.id} and b.status = 'completed')`),
-      lastVisit: stat(sql<string | null>`(select max(b.start_at) from bookings b where b.client_id = ${users.id} and b.status in ('completed','confirmed'))`),
+      visits: stat(sql<number>`(select count(*)::int from bookings b where b.client_id = ${userId} and b.status = 'completed')`),
+      noShows: stat(sql<number>`(select count(*)::int from bookings b where b.client_id = ${userId} and b.status = 'no_show')`),
+      total: stat(sql<number>`(select count(*)::int from bookings b where b.client_id = ${userId})`),
+      spent: stat(sql<number>`(select coalesce(sum(b.total_price), 0)::int from bookings b where b.client_id = ${userId} and b.status = 'completed')`),
+      lastVisit: stat(
+        sql<string | null>`(
+          select to_char(max(b.start_at) at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+          from bookings b
+          where b.client_id = ${userId} and b.status in ('completed','confirmed')
+        )`,
+      ),
     })
     .from(users)
     .where(where)
