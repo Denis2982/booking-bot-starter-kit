@@ -79,8 +79,8 @@ export function Settings() {
     onError,
   });
 
+  if (q.error) return <ErrorBox message={errText(q.error, t)} onRetry={() => q.refetch()} />;
   if (q.isLoading || !s) return <Spinner />;
-  if (q.error) return <ErrorBox message={errText(q.error, t)} />;
   const str = (k: keyof S) => (e: React.ChangeEvent<HTMLInputElement>) => setS({ ...s, [k]: e.target.value });
 
   return (
@@ -133,6 +133,8 @@ export function Settings() {
 
       <Card className="space-y-2">
         <b>{t("adm.set.admins")}</b>
+        {admins.isLoading && <Spinner />}
+        {admins.error && <ErrorBox message={errText(admins.error, t)} onRetry={() => admins.refetch()} />}
         {admins.data?.map((a) => (
           <div key={a.telegramId} className="flex items-center justify-between rounded-lg bg-bg px-3 py-1.5 text-sm">
             <span>{a.telegramId} {a.name && `· ${a.name}`} {a.fromEnv && <i className="text-hint">({t("adm.set.fromEnv")})</i>}</span>
