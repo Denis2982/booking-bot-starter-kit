@@ -28,11 +28,21 @@ export function getBot(): Bot {
   }
 
   const appUrl = () => getEnv().APP_URL.replace(/\/$/, "");
+  const setMenuButton = (chatId: number, lang: Lang) =>
+    b.api.setChatMenuButton({
+      chat_id: chatId,
+      menu_button: {
+        type: "web_app",
+        text: t(lang, "bot.menu"),
+        web_app: { url: appUrl() },
+      },
+    });
 
   b.command("start", async (ctx) => {
     if (!ctx.from) return;
     const user = await ctxUser(ctx.from);
     const lang = user.language as Lang;
+    await setMenuButton(ctx.from.id, lang);
     const payload = (ctx.match ?? "").trim();
 
     if (payload.startsWith("master_")) {
@@ -88,6 +98,7 @@ export function getBot(): Bot {
       return;
     }
     await db.update(users).set({ language: next }).where(eq(users.id, user.id));
+    await setMenuButton(ctx.from.id, next);
     await ctx.answerCallbackQuery({ text: t(next, "bot.langChanged") });
   });
 

@@ -57,7 +57,7 @@ booking.example.com {
 ```bash
 docker compose run --rm app node scripts/set-webhook.mjs
 ```
-This registers the webhook (with the secret), the bot commands and the "Book" menu button. Send `/start` to your bot.
+This registers the webhook (with the secret), the bot commands and the menu button. After `/start`, its text follows the user's language; `/lang` updates it when the language changes.
 
 ### 6. First-time setup (5 min)
 Open the bot → `/start` → "⚙️ Admin panel":

@@ -104,6 +104,7 @@ export const en: Dict = {
 
   "bot.welcome": "Hello! This is online booking for “{business}”. Tap the button to book.",
   "bot.open": "📅 Book now",
+  "bot.menu": "Book now",
   "bot.my": "📋 My bookings",
   "bot.noBookings": "You have no upcoming bookings.",
   "bot.upcoming": "Your upcoming bookings:",
