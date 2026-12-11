@@ -18,7 +18,7 @@ interface Dash {
 
 const Stat = ({ label, value }: { label: string; value: string | number }) => (
   <Card>
-    <div className="text-xs text-hint">{label}</div>
+    <div className="min-h-8 text-xs text-hint">{label}</div>
     <div className="mt-0.5 text-2xl font-semibold">{value}</div>
   </Card>
 );
