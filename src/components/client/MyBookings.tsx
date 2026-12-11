@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { errText, fmtDateTime, fmtMoney, pick, useT } from "@/lib/i18n";
 import { confirmDialog, haptic } from "@/lib/telegram";
@@ -19,7 +19,12 @@ export function MyBookings({ catalog }: { catalog: Catalog }) {
   const [calendarBookingId, setCalendarBookingId] = useState<number | null>(null);
   const [pickDate, setPickDate] = useState<string | null>(null);
   const [pickSlot, setPickSlot] = useState<{ start: string; masterIds: number[] } | null>(null);
-  const [now] = useState(() => Date.now());
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const list = useQuery({ queryKey: ["bookings"], queryFn: () => api<BookingDto[]>("client/bookings") });
 
@@ -84,7 +89,7 @@ export function MyBookings({ catalog }: { catalog: Catalog }) {
                 size="sm"
                 variant="ghost"
                 className="!text-danger"
-                disabled={!canChange}
+                disabled={!canChange || cancel.isPending}
                 onClick={async () => (await confirmDialog(t("my.cancelConfirm"))) && cancel.mutate(b.id)}
               >
                 {t("my.cancel")}
