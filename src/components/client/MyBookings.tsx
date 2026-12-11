@@ -88,7 +88,7 @@ export function MyBookings({ catalog }: { catalog: Catalog }) {
               <Button
                 size="sm"
                 variant="ghost"
-                className="!text-danger"
+                className="text-danger!"
                 disabled={!canChange || cancel.isPending}
                 onClick={async () => (await confirmDialog(t("my.cancelConfirm"))) && cancel.mutate(b.id)}
               >

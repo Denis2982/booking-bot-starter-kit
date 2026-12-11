@@ -156,7 +156,7 @@ export function Toaster() {
   const { msg, kind } = useToast();
   if (!msg) return null;
   return (
-    <div className={cx("fixed left-1/2 top-3 z-[60] max-w-[92vw] -translate-x-1/2 rounded-xl px-4 py-2 text-sm text-white shadow-lg", kind === "ok" ? "bg-ok" : "bg-danger")}>
+    <div className={cx("fixed left-1/2 top-3 z-60 max-w-[92vw] -translate-x-1/2 rounded-xl px-4 py-2 text-sm text-white shadow-lg", kind === "ok" ? "bg-ok" : "bg-danger")}>
       {msg}
     </div>
   );

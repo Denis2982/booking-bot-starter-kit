@@ -141,7 +141,7 @@ export function Catalog() {
             <div className="flex gap-2 pt-1">
               <Button size="sm" variant="secondary" onClick={() => setSvc({ ...s, price: String(s.price) })}>{t("app.edit")}</Button>
               {s.active ? (
-                <Button size="sm" variant="ghost" className="!text-danger" disabled={delSvc.isPending} onClick={async () => (await confirmDialog(t("adm.svc.deleteConfirm"))) && delSvc.mutate(s.id)}>{t("app.delete")}</Button>
+                <Button size="sm" variant="ghost" className="text-danger!" disabled={delSvc.isPending} onClick={async () => (await confirmDialog(t("adm.svc.deleteConfirm"))) && delSvc.mutate(s.id)}>{t("app.delete")}</Button>
               ) : (
                 <Button size="sm" variant="secondary" disabled={restoreSvc.isPending} onClick={() => restoreSvc.mutate(s)}>{t("adm.svc.restore")}</Button>
               )}

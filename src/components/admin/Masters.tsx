@@ -71,7 +71,7 @@ export function Masters() {
               <Button size="sm" variant="secondary" onClick={() => setSched(m)}>🗓 {t("adm.m.schedule")}</Button>
               <Button size="sm" variant="secondary" onClick={() => inv.mutate(m.id)}>🔗 {t("adm.m.invite")}</Button>
               {m.telegramId && <Button size="sm" variant="ghost" onClick={() => unlink.mutate(m.id)}>{t("adm.m.unlink")}</Button>}
-              <Button size="sm" variant="ghost" className="!text-danger" onClick={async () => (await confirmDialog(t("adm.svc.deleteConfirm"))) && del.mutate(m.id)}>{t("app.delete")}</Button>
+              <Button size="sm" variant="ghost" className="text-danger!" onClick={async () => (await confirmDialog(t("adm.svc.deleteConfirm"))) && del.mutate(m.id)}>{t("app.delete")}</Button>
             </div>
           </Card>
         ))}
