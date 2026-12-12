@@ -75,6 +75,7 @@ export const adminRu = {
   "adm.svc.restore": "Восстановить",
   "adm.svc.restored": "Услуга восстановлена и снова доступна для записи.",
   "adm.svc.deleteConfirm": "Удалить?",
+  "adm.svc.deactivateUpcomingConfirm": "У этой услуги есть {n} предстоящих записей. Они останутся в силе и не будут отменены. Отключить услугу?",
 
   // masters
   "adm.m.title": "Мастера",
@@ -302,6 +303,7 @@ export const adminEn: Record<keyof typeof adminRu, string> = {
   "adm.svc.restore": "Restore",
   "adm.svc.restored": "Service restored and available for booking again.",
   "adm.svc.deleteConfirm": "Delete?",
+  "adm.svc.deactivateUpcomingConfirm": "This service has {n} upcoming bookings. They will remain active and will not be cancelled. Deactivate the service?",
 
   "adm.m.title": "Masters",
   "adm.m.new": "New master",

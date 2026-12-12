@@ -24,6 +24,7 @@ export function Catalog() {
   const settings = useSettings();
   const [svc, setSvc] = useState<ServiceForm | null>(null);
   const [cg, setCg] = useState<Partial<CatalogCategory> | null>(null);
+  const [checkingServiceImpact, setCheckingServiceImpact] = useState(false);
   const refresh = () => qc.invalidateQueries({ queryKey: ["admin-catalog"] });
   const onError = (e: unknown) => toast(errText(e, t), "err");
   const currency = String(settings.data?.currency ?? "");
@@ -60,6 +61,36 @@ export function Catalog() {
     onSuccess: (r) => { if (r.result === "deactivated") toast(t("adm.svc.deactivated")); refresh(); },
     onError,
   });
+  const saveService = async (service: ServiceForm) => {
+    const current = service.id ? cat.data?.services.find((item) => item.id === service.id) : undefined;
+    if (current?.active && service.active === false) {
+      setCheckingServiceImpact(true);
+      try {
+        const { upcomingBookings } = await api<{ upcomingBookings: number }>(`admin/services/${service.id}/deactivation-impact`);
+        if (upcomingBookings > 0 && !(await confirmDialog(t("adm.svc.deactivateUpcomingConfirm", { n: upcomingBookings })))) return;
+      } catch (e) {
+        onError(e);
+        return;
+      } finally {
+        setCheckingServiceImpact(false);
+      }
+    }
+    saveSvc.mutate(service);
+  };
+  const removeService = async (serviceId: number) => {
+    setCheckingServiceImpact(true);
+    try {
+      const { upcomingBookings } = await api<{ upcomingBookings: number }>(`admin/services/${serviceId}/deactivation-impact`);
+      const confirmText = upcomingBookings > 0
+        ? t("adm.svc.deactivateUpcomingConfirm", { n: upcomingBookings })
+        : t("adm.svc.deleteConfirm");
+      if (await confirmDialog(confirmText)) delSvc.mutate(serviceId);
+    } catch (e) {
+      onError(e);
+    } finally {
+      setCheckingServiceImpact(false);
+    }
+  };
   const restoreSvc = useMutation({
     mutationFn: (service: CatalogService) =>
       api(`admin/services/${service.id}`, {
@@ -141,7 +172,7 @@ export function Catalog() {
             <div className="flex gap-2 pt-1">
               <Button size="sm" variant="secondary" onClick={() => setSvc({ ...s, price: String(s.price) })}>{t("app.edit")}</Button>
               {s.active ? (
-                <Button size="sm" variant="ghost" className="text-danger!" disabled={delSvc.isPending} onClick={async () => (await confirmDialog(t("adm.svc.deleteConfirm"))) && delSvc.mutate(s.id)}>{t("app.delete")}</Button>
+                <Button size="sm" variant="ghost" className="text-danger!" disabled={delSvc.isPending || checkingServiceImpact} onClick={() => removeService(s.id)}>{t("app.delete")}</Button>
               ) : (
                 <Button size="sm" variant="secondary" disabled={restoreSvc.isPending} onClick={() => restoreSvc.mutate(s)}>{t("adm.svc.restore")}</Button>
               )}
@@ -174,7 +205,7 @@ export function Catalog() {
               return <Field key={language} label={t(descriptionLabelByLang[language])}><Textarea maxLength={1000} value={svc[field] ?? ""} onChange={(e) => setSvc({ ...svc, [field]: e.target.value })} /></Field>;
             })}
             <Check label={t("adm.svc.active")} checked={svc.active ?? true} onChange={(v) => setSvc({ ...svc, active: v })} />
-            <Button className="w-full" disabled={!svc.name?.trim() || !svc.durationMin || !validPrice || saveSvc.isPending} onClick={() => saveSvc.mutate(svc)}>{t("app.save")}</Button>
+            <Button className="w-full" disabled={!svc.name?.trim() || !svc.durationMin || !validPrice || saveSvc.isPending || checkingServiceImpact} onClick={() => saveService(svc)}>{t("app.save")}</Button>
           </div>
         </Modal>
       )}

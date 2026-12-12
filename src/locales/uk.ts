@@ -216,6 +216,7 @@ export const ukAdmin: Record<keyof typeof adminRu, string> = {
   "adm.svc.restore": "Відновити",
   "adm.svc.restored": "Послугу відновлено — вона знову доступна для запису.",
   "adm.svc.deleteConfirm": "Видалити?",
+  "adm.svc.deactivateUpcomingConfirm": "Для цієї послуги є {n} майбутніх записів. Вони залишаться чинними й не будуть скасовані. Вимкнути послугу?",
   "adm.m.title": "Майстри",
   "adm.m.new": "Новий майстер",
   "adm.m.name": "Ім'я",

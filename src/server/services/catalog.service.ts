@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { bookingItems, bookings, categories, masterServices, masters, services } from "@/db/schema";
@@ -102,6 +102,21 @@ export async function saveService(id: number | null, input: unknown) {
   }
   const [row] = await db.insert(services).values(data).returning();
   return row;
+}
+
+export async function getServiceDeactivationImpact(serviceId: number, now: Date = new Date()) {
+  const [row] = await db
+    .select({ upcomingBookings: sql<number>`count(distinct ${bookings.id})::int` })
+    .from(bookings)
+    .innerJoin(bookingItems, eq(bookingItems.bookingId, bookings.id))
+    .where(
+      and(
+        eq(bookingItems.serviceId, serviceId),
+        inArray(bookings.status, ["pending", "confirmed"]),
+        gt(bookings.startAt, now),
+      ),
+    );
+  return { upcomingBookings: row?.upcomingBookings ?? 0 };
 }
 
 /** Services referenced by past bookings are deactivated instead of deleted, so history stays intact. */
