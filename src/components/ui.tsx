@@ -37,10 +37,10 @@ export function Card({ children, className, onClick }: { children: ReactNode; cl
 }
 
 const field = "w-full rounded-xl border border-line bg-card px-3 py-2.5 text-fg outline-none focus:border-accent min-w-0";
-export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
+export function Field({ label, children, hint, labelClassName }: { label: string; children: ReactNode; hint?: string; labelClassName?: string }) {
   return (
     <label className="block min-w-0">
-      <span className="mb-1 block text-[13px] text-hint">{label}</span>
+      <span className={cx("mb-1 block text-[13px] text-hint", labelClassName)}>{label}</span>
       {children}
       {hint && <span className="mt-1 block text-xs text-hint">{hint}</span>}
     </label>

@@ -104,7 +104,7 @@ export function Settings() {
         <b>{t("adm.set.booking")}</b>
         <Field label={t("adm.set.timezone")}><Input value={s.timezone} onChange={str("timezone")} placeholder="Europe/Moscow" /></Field>
         <div className="grid grid-cols-2 gap-2">
-          <Field label={t("adm.set.step")}>
+          <Field label={t("adm.set.step")} labelClassName="min-h-10">
             <Select value={s.slotStepMin} onChange={(e) => setS({ ...s, slotStepMin: Number(e.target.value) })}>
               {[15, 30, 60].map((n) => <option key={n} value={n}>{n}</option>)}
             </Select>
