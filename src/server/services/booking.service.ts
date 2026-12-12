@@ -11,7 +11,7 @@ import { loadSlotsContext } from "./slots/slots.service";
 
 export type BookingRow = typeof bookings.$inferSelect;
 const ACTIVE = ["pending", "confirmed"] as const;
-const MAX_DEADLOCK_RETRIES = 3;
+const MAX_DEADLOCK_RETRIES = 5;
 
 export interface BookingDto {
   id: number;
@@ -149,7 +149,9 @@ export async function createBooking(input: CreateBookingInput, now: Date = new D
       return await createBookingAttempt(input, serviceIds, startMs, now);
     } catch (e) {
       if (!isDeadlockDetected(e) || attempt >= MAX_DEADLOCK_RETRIES) throw e;
-      await new Promise((resolve) => setTimeout(resolve, 10 * 2 ** attempt));
+      const delayMs = 25 * 2 ** attempt;
+      const jitterMs = Math.floor(Math.random() * delayMs);
+      await new Promise((resolve) => setTimeout(resolve, delayMs + jitterMs));
     }
   }
 }
