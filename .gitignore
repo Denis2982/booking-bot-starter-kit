@@ -3,6 +3,7 @@ node_modules
 .env
 .env.local
 backups
+/release/*.zip
 *.log
 next-env.d.ts
 tsconfig.tsbuildinfo
