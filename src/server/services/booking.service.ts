@@ -3,6 +3,7 @@ import { and, asc, count, desc, eq, gte, ilike, inArray, lt, or, sql } from "dri
 import { db, type Tx } from "@/db";
 import { bookingItems, bookings, masters, users } from "@/db/schema";
 import { AppError, isExclusionViolation } from "@/server/errors";
+import { normalizePhone } from "@/lib/phone";
 import { notifyBooking } from "./notifications.service";
 import { getSettings, type Executor } from "./settings.service";
 import { computeSlots } from "./slots/compute-slots";
@@ -31,16 +32,7 @@ export interface BookingDto {
   cancelDeadline: string;
 }
 
-export function normalizePhone(raw: string): string {
-  const trimmed = raw.trim();
-  const digits = trimmed.replace(/\D/g, "");
-  return (trimmed.startsWith("+") ? "+" : "") + digits;
-}
-
-export function isValidPhone(raw: string): boolean {
-  const digits = raw.replace(/\D/g, "");
-  return digits.length >= 7 && digits.length <= 15;
-}
+export { isValidPhone, normalizePhone } from "@/lib/phone";
 
 /* ───────────── create ───────────── */
 

@@ -6,15 +6,17 @@ A ready-to-run product for **a single business**: salon, barbershop, freelancer,
 
 **Stack:** Next.js (App Router) · TypeScript strict · PostgreSQL · Drizzle ORM + SQL migrations · grammY (webhook) · Tailwind · Zustand · TanStack Query · Zod · Luxon · exceljs · Vitest · Docker Compose.
 
+[Full deployment, verification and handover guide](docs/DEPLOYMENT.en.md).
+
 ## Features
 
 | Role | Capabilities |
 |---|---|
-| **Client** | 4-step booking (services → master / "any" → date & slot → contact details), multiple services (duration and price add up), "My bookings", cancellation (no later than N hours before), single-transaction reschedule, RU/EN from Telegram, light/dark theme, MainButton/BackButton, "Add to calendar" (.ics) |
+| **Client** | 4-step booking (services → master / "any" → date & slot → contact details), multiple services (duration and price add up), "My bookings", cancellation (no later than N hours before), single-transaction reschedule, RU/EN/UK from Telegram, light/dark theme, MainButton/BackButton, "Add to calendar" (.ics) |
 | **Master** | `/master`: own bookings and schedule only; confirm / decline, "attended" / "no-show"; one-tap confirm buttons right in the chat; morning digest |
 | **Admin** | `/admin`: dashboard, bookings (filters, manual creation, statuses), services & categories, masters & schedules (weekly, multiple intervals, breaks, days off, vacations), clients (history, notes, tags, blacklist), segmented broadcasts, Excel export (bookings & clients), settings, appoint other admins |
 
-Out of scope on purpose: payments (a `PaymentProvider` interface stub is provided), multi-tenancy, Google Calendar, SMS, booking entirely inside the chat, promo codes, reviews, Vercel.
+Out of scope on purpose: payments (a `PaymentProvider` interface stub is provided), multi-tenancy, Google Calendar, SMS, booking entirely inside the chat, promo codes and reviews.
 
 ---
 

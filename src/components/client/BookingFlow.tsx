@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { api, ApiError } from "@/lib/api";
 import { errText, fmtDateTime, fmtMoney, pick, pickDescription, useT } from "@/lib/i18n";
+import { isValidPhone } from "@/lib/phone";
 import { useBookingStore } from "@/lib/store";
 import { haptic } from "@/lib/telegram";
 import type { Catalog } from "@/lib/types";
@@ -11,11 +12,6 @@ import type { MeData } from "../Providers";
 import { BackButton, Button, Card, cx, ErrorBox, Field, Input, MainButton, Textarea, useToast } from "../ui";
 import { CalendarOptions } from "./CalendarOptions";
 import { DateSlotPicker } from "./DateSlotPicker";
-
-const phoneOk = (v: string) => {
-  const d = v.replace(/\D/g, "");
-  return d.length >= 7 && d.length <= 15;
-};
 
 export function BookingFlow({ catalog, me, onDoneNavigate }: { catalog: Catalog; me?: MeData; onDoneNavigate: () => void }) {
   const { t, lang } = useT();
@@ -67,7 +63,7 @@ export function BookingFlow({ catalog, me, onDoneNavigate }: { catalog: Catalog;
   const flowStep = s.step === 4 && (!s.date || !s.slot) ? 3 : s.step;
   const stepTitle = { 1: t("step.services"), 2: t("step.master"), 3: t("step.datetime"), 4: t("step.details"), 5: t("book.doneTitle") }[flowStep];
   const nameErr = s.name.trim().length === 0;
-  const phoneErr = !phoneOk(s.phone);
+  const phoneErr = !isValidPhone(s.phone);
 
   useEffect(() => {
     if (s.step === 4 && (!s.date || !s.slot)) setStep(3);
@@ -209,7 +205,7 @@ export function BookingFlow({ catalog, me, onDoneNavigate }: { catalog: Catalog;
             <Input value={s.name} onChange={(e) => s.setField("name", e.target.value)} autoComplete="name" maxLength={100} />
           </Field>
           <Field label={t("book.phone")} hint={s.phone && phoneErr ? t("book.phoneInvalid") : undefined}>
-            <Input value={s.phone} onChange={(e) => s.setField("phone", e.target.value)} inputMode="tel" autoComplete="tel" placeholder="+7 900 000-00-00" maxLength={30} />
+            <Input value={s.phone} onChange={(e) => s.setField("phone", e.target.value)} inputMode="text" autoComplete="tel" maxLength={30} />
           </Field>
           <Field label={t("book.comment")}>
             <Textarea value={s.comment} onChange={(e) => s.setField("comment", e.target.value)} maxLength={500} />
