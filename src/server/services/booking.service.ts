@@ -2,7 +2,7 @@ import { DateTime } from "luxon";
 import { and, asc, count, desc, eq, gte, ilike, inArray, lt, or, sql } from "drizzle-orm";
 import { db, type Tx } from "@/db";
 import { bookingItems, bookings, masters, users } from "@/db/schema";
-import { AppError, isExclusionViolation } from "@/server/errors";
+import { AppError, isDeadlockDetected, isExclusionViolation } from "@/server/errors";
 import { normalizePhone } from "@/lib/phone";
 import { notifyBooking } from "./notifications.service";
 import { getSettings, type Executor } from "./settings.service";
@@ -11,6 +11,7 @@ import { loadSlotsContext } from "./slots/slots.service";
 
 export type BookingRow = typeof bookings.$inferSelect;
 const ACTIVE = ["pending", "confirmed"] as const;
+const MAX_DEADLOCK_RETRIES = 3;
 
 export interface BookingDto {
   id: number;
@@ -49,11 +50,12 @@ export interface CreateBookingInput {
   source: "client" | "admin";
 }
 
-export async function createBooking(input: CreateBookingInput, now: Date = new Date()): Promise<BookingRow> {
-  const startMs = Date.parse(input.startAt);
-  if (!Number.isFinite(startMs)) throw new AppError("VALIDATION", 400, "bad startAt");
-  const serviceIds = [...new Set(input.serviceIds)];
-
+async function createBookingAttempt(
+  input: CreateBookingInput,
+  serviceIds: number[],
+  startMs: number,
+  now: Date,
+): Promise<BookingRow> {
   return db.transaction(async (tx) => {
     // Serialises concurrent requests of the same client (limit check) without blocking other clients.
     const [client] = await tx.select().from(users).where(eq(users.id, input.clientId)).for("update");
@@ -135,6 +137,21 @@ export async function createBooking(input: CreateBookingInput, now: Date = new D
     }
     throw new AppError("SLOT_TAKEN", 409);
   });
+}
+
+export async function createBooking(input: CreateBookingInput, now: Date = new Date()): Promise<BookingRow> {
+  const startMs = Date.parse(input.startAt);
+  if (!Number.isFinite(startMs)) throw new AppError("VALIDATION", 400, "bad startAt");
+  const serviceIds = [...new Set(input.serviceIds)];
+
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await createBookingAttempt(input, serviceIds, startMs, now);
+    } catch (e) {
+      if (!isDeadlockDetected(e) || attempt >= MAX_DEADLOCK_RETRIES) throw e;
+      await new Promise((resolve) => setTimeout(resolve, 10 * 2 ** attempt));
+    }
+  }
 }
 
 /** Manual booking from the admin panel; creates a walk-in client when needed. */

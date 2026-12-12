@@ -30,6 +30,11 @@ export function isExclusionViolation(e: unknown): boolean {
   return err?.code === "23P01" || err?.cause?.code === "23P01";
 }
 
+export function isDeadlockDetected(e: unknown): boolean {
+  const err = e as { code?: string; cause?: { code?: string } } | null;
+  return err?.code === "40P01" || err?.cause?.code === "40P01";
+}
+
 export function isUniqueViolation(e: unknown): boolean {
   const err = e as { code?: string; cause?: { code?: string } } | null;
   return err?.code === "23505" || err?.cause?.code === "23505";
